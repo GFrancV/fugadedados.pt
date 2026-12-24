@@ -9,11 +9,20 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "release": "astro build --mode release --force && cf deploy dist",
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/mdx": "^8.2.1",
+    "@astrojs/sitemap": "^3.7.8",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",
     "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "cf": "^1.4.0",
+    "satori": "^0.67.1",
+    "sharp": "^0.35.6"
   }
 }
