@@ -1,0 +1,23 @@
+---
+interface Props {
+  href: string;
+}
+---
+
+<a
+  href={Astro.props.href}
+  class="inline-flex min-h-11 items-center gap-2 text-[16px]"
+>
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.5"
+    aria-hidden="true"
+  >
+    <path d="M15 4l-8 8 8 8" />
+  </svg>
+  <slot />
+</a>
