@@ -1,0 +1,64 @@
+---
+// Tile drawings, once per page: use them with <use href="#tile" /> and <use href="#wall" />.
+const corners = [
+  [0, 0],
+  [100, 0],
+  [0, 100],
+  [100, 100],
+];
+const rings = [
+  [31, "#1d3f8f"],
+  [21, "#a9bde6"],
+  [10, "#f4f7fc"],
+] as const;
+---
+
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+  <defs>
+    <symbol id="tile" viewBox="0 0 100 100">
+      <path fill="#f4f7fc" d="M0 0h100v100H0z" />
+      {rings.map(([r, color]) => (
+        <g fill={color}>
+          {corners.map(([cx, cy]) => (
+            <circle cx={cx} cy={cy} r={r} />
+          ))}
+        </g>
+      ))}
+      <path
+        fill="#6f8fd0"
+        d="M50 0Q61 14 50 29Q39 14 50 0ZM50 100Q61 86 50 71Q39 86 50 100ZM0 50Q14 39 29 50Q14 61 0 50ZM100 50Q86 39 71 50Q86 61 100 50Z"
+      />
+      <path
+        fill="none"
+        stroke="#1d3f8f"
+        stroke-width="2.5"
+        d="M50 13L87 50L50 87L13 50Z"
+      />
+      <circle
+        cx="50"
+        cy="50"
+        r="22"
+        fill="#fff"
+        stroke="#1d3f8f"
+        stroke-width="2.5"
+      />
+    </symbol>
+    <symbol id="wall" viewBox="0 0 100 100">
+      <path fill="currentColor" d="M0 0h100v100H0z" />
+      <path
+        fill="none"
+        stroke="#fff"
+        stroke-opacity=".32"
+        stroke-width="3"
+        d="M-4 24Q26 15 52 24T104 21M-4 43Q24 35 50 43T104 40M-4 62Q28 54 54 62T104 59M-4 81Q24 73 50 81T104 78"
+      />
+      <path
+        fill="#000"
+        fill-opacity=".22"
+        d="M0 0h100v7L70 6L44 9L9 7L7 42L9 70L6 100H0Z"
+      />
+      <path fill="#f4f7fc" d="M100 100V72L89 80L84 91L70 100Z" />
+      <path fill="#1d3f8f" d="M100 100V83L92 88L88 100Z" />
+    </symbol>
+  </defs>
+</svg>

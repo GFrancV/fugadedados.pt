@@ -1,27 +1,82 @@
 ---
-import "../styles/global.css";
+import "@/styles/global.css";
+import { Font } from "astro:assets";
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import TileSymbols from "@/components/TileSymbols.astro";
+
+interface Props {
+  title?: string;
+  description: string;
+  /** Target and text of the skip link. */
+  skip: [target: string, text: string];
+  /** Social image name, under /og/. */
+  image?: string;
+  /** Line below the header, for pages without a tile wall. */
+  border?: boolean;
+  noindex?: boolean;
+}
+const {
+  title,
+  description,
+  skip,
+  image = "site",
+  border,
+  noindex,
+} = Astro.props;
+const siteName = "fugadedados.pt";
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const og = {
+  title: title ?? "Registo público de fugas de dados em Portugal",
+  description,
+  url: canonical,
+  type: "website",
+  site_name: siteName,
+  locale: "pt_PT",
+  image: new URL(`/og/${image}.png`, Astro.site),
+  "image:width": 1200,
+  "image:height": 630,
+};
 ---
 
 <!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title ?? 'Fugas de dados em Portugal'} | {siteName}</title>
+    <meta name="description" content={description} />
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <link rel="canonical" href={canonical} />
+    )}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#1d3f8f" />
+    {Object.entries(og).map(([k, v]) => (
+      <meta property={`og:${k}`} content={String(v)} />
+    ))}
+    <meta name="twitter:card" content="summary_large_image" />
+    <noscript>
+      <style is:inline>
+        .needs-js {
+          display: none !important;
+        }
+      </style>
+    </noscript>
+    <Font cssVariable="--font-newsreader" preload />
+    <Font cssVariable="--font-public-sans" preload />
+  </head>
+  <body>
+    <a class="skip" href={skip[0]}>
+      {skip[1]}
+    </a>
+    <TileSymbols />
+    <Header border={border} />
+    <slot />
+    <Footer />
+  </body>
 </html>
-
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
