@@ -1,46 +1,41 @@
-# Astro Starter Kit: Basics
+# fugadedados.pt
+
+Public registry of data leaks affecting people in Portugal: what happened, what data was exposed and what to do about it. Inspired by [brechas.es](https://github.com/midudev/brechas.es).
+
+Static site built with [Astro](https://astro.build) and Tailwind CSS. No cookies, no analytics, no server code.
+
+## Development
+
+Requires Node 22.23+ and pnpm.
 
 ```sh
-pnpm create astro@latest -- --template basics
+pnpm install
+pnpm dev
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+| Command | What it does |
+| --- | --- |
+| `pnpm build` | Validates the data and writes the site to `dist/` |
+| `pnpm preview` | Serves `dist/` locally |
+| `pnpm release` | Builds with the full registry and deploys to Cloudflare |
 
-## 🚀 Project Structure
+## Data
 
-Inside of your Astro project, you'll see the following folders and files:
+This repository only holds a sample, in `src/content/sample`. The full registry lives in a private repository, `fugadedados-dados`, cloned next to this one. When it is there it is used automatically; set `SAMPLE=1` to ignore it. `pnpm release` fails without it, so the sample can never go live by mistake.
 
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
-```
+Both have the same layout:
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+| Path | Contents |
+| --- | --- |
+| `leaks/<entity>-<date>.md` | One leak per file: facts in the body, everything else in the frontmatter |
+| `entities.json` | Companies and public bodies |
+| `origins.json` | Suppliers where a leak started |
+| `registry.json` | `lastReviewed`: the last day someone looked for new cases. Changed by hand |
 
-## 🧞 Commands
+`src/content.config.ts` defines the fields and `src/lib/registry.ts` the rules between them, such as the lowest risk each kind of data implies. The build stops when any of them is broken.
 
-All commands are run from the root of the project, from a terminal:
+Code and documentation are in English. Site texts and content are in European Portuguese.
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `pnpm install`             | Installs dependencies                            |
-| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm build`           | Build your production site to `./dist/`          |
-| `pnpm preview`         | Preview your build locally, before deploying     |
-| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm astro -- --help` | Get help using the Astro CLI                     |
+## License
 
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+The code is under the [MIT license](LICENSE). It does not cover the texts and data of the leak records, nor the brands and news they mention.
