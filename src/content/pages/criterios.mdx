@@ -1,0 +1,59 @@
+---
+title: Critérios
+heading: Como escolhemos e avaliamos cada caso
+intro: As regras que seguimos em todas as fichas, para que as possa verificar ou contestar.
+---
+import ContactLink from "@/components/ContactLink.astro";
+import RiskBars from "@/components/RiskBars.astro";
+import Tile from "@/components/Tile.astro";
+
+## Que casos publicamos
+
+Publicamos fugas que afetam pessoas em Portugal, quando a entidade, uma autoridade ou a imprensa indica que houve dados pessoais envolvidos. Cada ficha tem pelo menos uma fonte pública.
+
+Não publicamos casos que só um atacante afirma, nem ataques sem indício de dados pessoais, como um site desfigurado.
+
+A última revisão é o dia em que procurámos casos novos pela última vez. Cada ficha tem também a sua própria data de revisão.
+
+## Como medimos o risco
+
+É a nossa estimativa do dano que a fuga pode causar a uma pessoa. Não é uma avaliação oficial. Conta o dado mais sensível que ficou exposto.
+
+<dl class="defs">
+  <div><dt><RiskBars level={3} />Muito alto</dt><dd>Dados de saúde, ou de cartões se permitirem pagamentos fraudulentos.</dd></div>
+  <div><dt><RiskBars level={2} />Alto</dt><dd>Documentos de identidade, NIF, dados bancários, faturas ou palavras-passe.</dd></div>
+  <div><dt><RiskBars level={1} />Médio</dt><dd>Contacto ou perfil. Também o usamos, de forma provisória, quando ainda não se sabe que dados foram expostos.</dd></div>
+  <div><dt><RiskBars level={0} />Baixo</dt><dd>Só o email.</dd></div>
+</dl>
+
+## O que querem dizer as etiquetas
+
+<dl class="defs">
+  <div><dt>Sem etiqueta</dt><dd>A entidade ou uma autoridade confirmou o caso e sabe-se que dados estão em causa.</dd></div>
+  <div><dt>Alcance por confirmar</dt><dd>O caso é conhecido, mas falta saber ao certo que dados ou pessoas afetou. Voltamos a rever a ficha.</dd></div>
+  <div><dt>Não confirmada pela entidade</dt><dd>A imprensa noticiou o caso, mas nem a entidade nem uma autoridade o confirmou.</dd></div>
+</dl>
+
+## Como ler os azulejos
+
+<dl class="defs">
+  <div><dt><Tile />Azulejo inteiro</dt><dd>Não temos ficha desse dia. Não garante que não houve fugas.</dd></div>
+  <div><dt><Tile level={2} label={12} />Azulejo caído</dt><dd>Temos pelo menos uma fuga. A cor e as barras mostram o risco mais alto do dia.</dd></div>
+  <div><dt><Tile future />Por colocar</dt><dd>O dia ainda não chegou.</dd></div>
+</dl>
+
+A data é a do aviso público, que pode ser muito posterior ao ataque.
+
+## O que nunca mostramos
+
+Não ligamos a dados roubados nem aos sítios onde circulam. Também não dizemos o nome de vítimas, trabalhadores ou suspeitos.
+
+## Correções e direito de resposta
+
+Qualquer pessoa ou entidade pode pedir uma correção ou acrescentar a sua resposta. Escreva para <ContactLink /> e indique a ficha e, se possível, uma fonte.
+
+Corrigimos os erros e atualizamos a data de revisão. Não apagamos fichas verdadeiras a pedido da entidade.
+
+## Quem faz o fugadedados.pt
+
+É um projeto independente de GFrancV, com código aberto. Não representa a CNPD, o CNCS nem nenhuma das entidades do registo.
