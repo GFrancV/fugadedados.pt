@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ikea",
+    "name": "IKEA",
+    "sector": "Comércio",
+    "ownership": null,
+    "psi20Group": null,
+    "privacyEmail": null
+  },
+  {
+    "id": "acesaveironorte",
+    "name": "ACES Aveiro Norte",
+    "sector": "Saúde",
+    "ownership": "public-body",
+    "psi20Group": null,
+    "privacyEmail": null
+  },
+  {
+    "id": "olaias",
+    "name": "Agrupamento de Escolas das Olaias",
+    "sector": "Educação",
+    "ownership": "public-body",
+    "psi20Group": null,
+    "privacyEmail": null
+  },
+  {
+    "id": "oeiras",
+    "name": "Câmara Municipal de Oeiras",
+    "sector": "Administração",
+    "ownership": "public-body",
+    "psi20Group": null,
+    "privacyEmail": null
+  },
+  {
+    "id": "worten",
+    "name": "Worten",
+    "sector": "Comércio",
+    "ownership": null,
+    "psi20Group": "Sonae",
+    "privacyEmail": null
+  },
+  {
+    "id": "metromondego",
+    "name": "Metro Mondego",
+    "sector": "Transportes",
+    "ownership": "state-company",
+    "psi20Group": null,
+    "privacyEmail": "dpo@metromondego.pt"
+  }
+]
