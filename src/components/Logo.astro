@@ -1,0 +1,49 @@
+---
+// public/favicon.svg is a simplified version for tiny sizes.
+interface Props {
+  size: number;
+}
+const { size } = Astro.props;
+const rings = [
+  [31, "#1d3f8f"],
+  [21, "#a9bde6"],
+  [10, "#f4f7fc"],
+] as const;
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 100 100"
+  class="flex-none"
+  aria-hidden="true"
+>
+  <path fill="#f4f7fc" d="M0 0h100v100H0z" />
+  {rings.map(([r, color]) => (
+    <path
+      fill={color}
+      d={`M0 0h${r}A${r} ${r} 0 0 1 0 ${r}zM100 0h-${r}A${r} ${r} 0 0 0 100 ${r}zM0 100h${r}A${r} ${r} 0 0 0 0 ${100 - r}z`}
+    />
+  ))}
+  <path
+    fill="#6f8fd0"
+    d="M50 0Q61 14 50 29Q39 14 50 0ZM0 50Q14 39 29 50Q14 61 0 50ZM50 100Q61 86 50 71Q39 86 50 100ZM100 50Q86 39 71 50Q86 61 100 50Z"
+  />
+  <g fill="none" stroke="#1d3f8f" stroke-width="3.5">
+    <path d="M50 13L87 50L50 87L13 50Z" />
+    <circle cx="50" cy="50" r="22" fill="#fff" />
+  </g>
+  <path fill="#b8493a" d="M100 38L78 50 72 71 50 77 41 100H100z" />
+  <path
+    fill="none"
+    stroke="#dd8f82"
+    stroke-width="3"
+    d="M80 58q10-5 20 0M74 72q13-5 26 0M52 86q12-5 24 0t24 0"
+  />
+  <path
+    fill="none"
+    stroke="#1d3f8f"
+    stroke-width="3"
+    d="M100 38L78 50 72 71 50 77 41 100M100 38V1.500H1.500V98.500H41"
+  />
+</svg>
