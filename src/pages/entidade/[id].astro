@@ -1,0 +1,226 @@
+---
+import BackLink from "@/components/BackLink.astro";
+import CorrectionBox from "@/components/CorrectionBox.astro";
+import KeyFacts from "@/components/KeyFacts.astro";
+import RiskBars from "@/components/RiskBars.astro";
+import Tile from "@/components/Tile.astro";
+import Layout from "@/layouts/Layout.astro";
+import { EMAIL, EXPOSED, longDate, MONTHS, plural } from "@/lib/format";
+import { type Entity, getRegistry, worst } from "@/lib/registry";
+
+export async function getStaticPaths() {
+  const { entities } = await getRegistry();
+  return entities.map((entity) => ({
+    params: { id: entity.id },
+    props: { entity },
+  }));
+}
+interface Props {
+  entity: Entity;
+}
+const { entity: e } = Astro.props;
+const { entities } = await getRegistry();
+const related = entities
+  .filter((o) => o.sector === e.sector && o.id !== e.id)
+  .sort((a, b) => b.leaks[0].date.localeCompare(a.leaks[0].date))
+  .slice(0, 6);
+
+const year = e.leaks[0].date.slice(0, 4);
+const months = MONTHS.map((name, i) => ({
+  name,
+  leaks: e.leaks.filter((l) =>
+    l.date.startsWith(`${year}-${String(i + 1).padStart(2, "0")}`),
+  ),
+}));
+const top = worst(e.leaks);
+const exposed = [
+  ...new Set(e.leaks.flatMap((l) => l.exposed.map((x) => EXPOSED[x].label))),
+];
+const about = [
+  e.sector,
+  e.ownership === "state-company" && "Empresa pública",
+  e.ownership === "public-body" && "Organismo público",
+  e.psi20Group &&
+    (e.psi20Group === e.name
+      ? "Cotada no PSI"
+      : `Faz parte do grupo ${e.psi20Group}, cotado no PSI`),
+]
+  .filter(Boolean)
+  .join(". ");
+const count = plural(e.leaks.length, "fuga");
+---
+
+<Layout
+  title={`${e.name}: fugas de dados`}
+  description={`${e.name} no registo: ${count}. Veja que dados foram expostos e como perguntar pelos seus.`}
+  skip={["#fugas", "Saltar para as fugas"]}
+>
+  <main>
+    <div
+      class="wall year"
+      role="img"
+      aria-label={`${year}, mês a mês. Fugas em ${months
+        .filter((m) => m.leaks.length)
+        .map((m) => m.name)
+        .join(", ")}.`}
+    >
+      {months.map((m) =>
+        m.leaks.length ? (
+          <Tile level={worst(m.leaks).level} label={m.name.slice(0, 3)} />
+        ) : (
+          <Tile>
+            <span class="month">{m.name.slice(0, 3)}</span>
+          </Tile>
+        ),
+      )}
+    </div>
+    <div class="gutter pt-5 pb-10">
+      <BackLink href="/entidades/">Todas as entidades</BackLink>
+      <h1 class="mt-2 mb-1.5">{e.name}</h1>
+      <p class="mb-5.5 text-[18px]">{about}.</p>
+      <KeyFacts
+        facts={[
+          { label: "No nosso registo", value: count },
+          { label: "Risco mais alto", value: top.riskLabel, level: top.level },
+          {
+            label: "Dados já expostos",
+            value: exposed.join(", ") || "Por especificar",
+          },
+        ]}
+      />
+    </div>
+    <section
+      id="fugas"
+      tabindex="-1"
+      aria-labelledby="leaks-title"
+      class="gutter pb-11"
+    >
+      <h2 id="leaks-title" class="mb-3">
+        Fugas documentadas
+      </h2>
+      <ul class="border-t border-line">
+        {e.leaks.map((l) => (
+          <li class="flex flex-wrap gap-x-8 gap-y-1 border-b border-line py-4.5">
+            <span class="flex-[0_0_210px] whitespace-nowrap text-muted">
+              {longDate(l.date)}
+            </span>
+            <span class="flex-[1_1_320px]">
+              <a href={l.url} class="inline-block py-0.5 font-semibold">
+                {l.title}
+              </a>
+              <br />
+              {l.summary}
+              {l.status && (
+                <>
+                  <br />
+                  <span class="note">{l.status}</span>
+                </>
+              )}
+            </span>
+            <span class="flex flex-[0_0_120px] items-center gap-2.5 self-start">
+              <RiskBars level={l.level} />
+              {l.riskLabel}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p class="note mt-3.5 max-w-[72ch]">
+        Mostramos só o que documentámos. Ter uma ficha não quer dizer que esta
+        entidade seja menos segura do que outras, e não ter mais não garante que
+        não houve outras fugas.
+      </p>
+    </section>
+    <section aria-labelledby="rights-title" class="gutter bg-band pt-9 pb-10">
+      <h2 id="rights-title" class="mb-3">
+        Esta entidade tem dados seus?
+      </h2>
+      <div class="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div class="max-w-[62ch]">
+          <p class="mb-3">
+            Pode perguntar-lhe que dados guarda sobre si, se foram expostos numa
+            fuga e pedir que apague os que já não precisa de manter. O pedido é
+            gratuito e deve ter resposta no prazo de um mês, que pode ser
+            prolongado em casos complexos.
+          </p>
+          <p>
+            {e.privacyEmail ? (
+              <>
+                Contacto de privacidade:{" "}
+                <a href={`mailto:${e.privacyEmail}`} class="wrap-anywhere">
+                  {e.privacyEmail}
+                </a>
+                .
+              </>
+            ) : (
+              "Ainda não temos o contacto de privacidade desta entidade. Procure-o na política de privacidade do site oficial."
+            )}
+          </p>
+        </div>
+        <div>
+          <p class="mb-1.5">
+            <strong>Não responderam?</strong>
+          </p>
+          <p>
+            Pode apresentar queixa à{" "}
+            <a href="https://www.cnpd.pt/">
+              Comissão Nacional de Proteção de Dados
+            </a>
+            .
+          </p>
+        </div>
+      </div>
+    </section>
+    {related.length > 0 && (
+      <section aria-labelledby="related-title" class="gutter pt-11">
+        <h2 id="related-title" class="mb-3">
+          Outras entidades do mesmo setor
+        </h2>
+        <ul class="cards">
+          {related.map((o) => (
+            <li class="border-t border-line pt-3.5">
+              <a href={o.url} class="inline-block py-0.5 font-semibold">
+                {o.name}
+              </a>
+              <br />
+              {plural(o.leaks.length, "fuga")}, {longDate(o.leaks[0].date)}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    <div class="pt-12">
+      <CorrectionBox
+        subject={`Corrigir entidade: ${e.name}`}
+        button="Corrigir esta página"
+      >
+        <strong>Trabalha nesta entidade?</strong> Pode corrigir ou completar
+        esta página. Escreva para {EMAIL}.
+      </CorrectionBox>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .year {
+    --cols: 12;
+  }
+  .month {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 58%;
+    aspect-ratio: 1;
+    border: 2px solid var(--color-blue);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--color-blue);
+    font-weight: 600;
+    font-size: clamp(13px, 1.3vw, 17px);
+    line-height: 1;
+  }
+  @media (max-width: 800px) {
+    .year {
+      --cols: 6;
+    }
+  }
+</style>
