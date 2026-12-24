@@ -1,11 +1,19 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import LeakTable from "@/components/LeakTable.astro";
+import Mural from "@/components/Mural.astro";
+import Numbers from "@/components/Numbers.astro";
+import Layout from "@/layouts/Layout.astro";
+import { getRegistry } from "@/lib/registry";
+const { leaks, lastReviewed } = await getRegistry();
 ---
 
-<Layout>
-	<Welcome />
+<Layout
+  description="Que empresas e organismos expuseram dados de pessoas em Portugal, que dados estão em causa e o que deve fazer. Cada caso com fontes públicas."
+  skip={["#results", "Saltar para a lista"]}
+>
+  <main>
+    <Mural leaks={leaks} lastReviewed={lastReviewed} />
+    <LeakTable leaks={leaks} />
+    <Numbers leaks={leaks} />
+  </main>
 </Layout>

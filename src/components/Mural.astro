@@ -1,0 +1,277 @@
+---
+// One month of tiles at a time. Without JavaScript the latest month with leaks is shown, and day cards
+// still open: they are native popovers, which already handle Esc, focus and closing on outside clicks.
+import { capitalize, longDate, MONTHS, plural, today } from "@/lib/format";
+import { type Leak, worst } from "@/lib/registry";
+import RiskBars from "./RiskBars.astro";
+import Tile from "./Tile.astro";
+
+interface Props {
+  leaks: Leak[];
+  lastReviewed: string;
+}
+const { leaks, lastReviewed } = Astro.props;
+
+const now = today();
+const firstYear = +leaks.at(-1)!.date.slice(0, 4);
+const lastYear = +now.slice(0, 4);
+const byDay = Map.groupBy(leaks, (l) => l.date);
+const months = Array.from(
+  { length: (lastYear - firstYear + 1) * 12 },
+  (_, i) => {
+    const year = firstYear + Math.floor(i / 12),
+      m = i % 12;
+    const id = `${year}-${String(m + 1).padStart(2, "0")}`;
+    const days = Array.from(
+      { length: new Date(Date.UTC(year, m + 1, 0)).getUTCDate() },
+      (_, d) => {
+        const iso = `${id}-${String(d + 1).padStart(2, "0")}`;
+        return { n: d + 1, iso, leaks: byDay.get(iso) ?? [] };
+      },
+    );
+    return {
+      id,
+      name: `${capitalize(MONTHS[m])} de ${year}`,
+      total: plural(
+        days.reduce((t, d) => t + d.leaks.length, 0),
+        "fuga",
+      ),
+      days,
+    };
+  },
+);
+const current = months.find((m) => m.id === leaks[0].date.slice(0, 7))!;
+---
+
+<section aria-labelledby="month">
+  <div class="gutter flex flex-wrap items-end justify-between gap-x-12 gap-y-4 py-5">
+    <div class="flex-[1_1_440px]">
+      <h1 class="mb-2.5 max-w-[700px]">
+        Registo público de fugas de dados em Portugal
+      </h1>
+      <p class="text-[18px]">
+        Cada azulejo caído é um dia com fugas. Escolha-o para ver quais.
+      </p>
+      <p class="mt-1.5 text-[16px] text-muted">
+        Última revisão: {longDate(lastReviewed)}
+      </p>
+    </div>
+    <div class="flex max-w-full items-center gap-1.5">
+      <button
+        type="button"
+        id="prev-month"
+        class="needs-js arrow btn-light shrink-0"
+        aria-label="Mês anterior"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 4l-8 8 8 8" />
+        </svg>
+      </button>
+      <div aria-live="polite" class="w-[200px] min-w-0 text-center text-[16px]">
+        <h2 id="month" class="text-[22px] leading-tight">
+          {current.name}
+        </h2>
+        <span id="month-total">{current.total}</span>
+      </div>
+      <button
+        type="button"
+        id="next-month"
+        class="needs-js arrow btn-light shrink-0"
+        aria-label="Mês seguinte"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 4l8 8-8 8" />
+        </svg>
+      </button>
+    </div>
+  </div>
+  {months.map((m) => (
+    <div
+      class="wall"
+      data-month={m.id}
+      data-name={m.name}
+      data-total={m.total}
+      hidden={m !== current}
+    >
+      {m.days.map((d) => {
+        if (!d.leaks.length)
+          return (
+            <div
+              class:list={["tile", d.iso > now && "future"]}
+              data-day={d.iso}
+              aria-hidden="true"
+            >
+              <svg>
+                <use href="#tile" />
+              </svg>
+              <b>{d.n}</b>
+            </div>
+          );
+        const top = worst(d.leaks),
+          title = longDate(d.iso),
+          id = `day-${d.iso}`;
+        return (
+          <>
+            <button
+              type="button"
+              class={`tile fallen r${top.level}`}
+              style={`anchor-name:--${id}`}
+              popovertarget={id}
+              aria-haspopup="dialog"
+              aria-label={`${title}, ${plural(d.leaks.length, "fuga")}, risco ${top.riskLabel.toLowerCase()}`}
+            >
+              <svg aria-hidden="true">
+                <use href="#wall" />
+              </svg>
+              <b>
+                {d.n}
+                <RiskBars level={top.level} />
+              </b>
+            </button>
+            <div
+              popover
+              id={id}
+              class="card"
+              style={`--anchor:--${id}`}
+              role="dialog"
+              aria-label={title}
+            >
+              <div class="flex items-center justify-between gap-2">
+                <strong class="font-title text-[22px] leading-tight font-medium">
+                  {title}
+                </strong>
+                <button
+                  type="button"
+                  class="grid size-11 place-items-center"
+                  popovertarget={id}
+                  popovertargetaction="hide"
+                  aria-label="Fechar"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 2l12 12M14 2L2 14" />
+                  </svg>
+                </button>
+              </div>
+              {d.leaks.map((l) => (
+                <div class="mt-2.5 border-t border-line pt-2.5 pr-2">
+                  <a href={l.url} class="inline-block py-0.5 font-semibold">
+                    {l.entity.name}
+                  </a>
+                  <p>{l.summary}</p>
+                  <p class="flex items-center gap-2">
+                    <RiskBars level={l.level} />
+                    Risco {l.riskLabel.toLowerCase()}
+                  </p>
+                  {l.status && <p class="text-[14px] text-muted">{l.status}</p>}
+                </div>
+              ))}
+            </div>
+          </>
+        );
+      })}
+      {Array.from({ length: 32 - m.days.length }, () => (
+        <Tile future />
+      ))}
+    </div>
+  ))}
+  <p class="gutter pt-3 text-[14px] text-muted">
+    Um azulejo inteiro quer dizer que não temos ficha desse dia, não que não
+    houve fugas. A data é a do aviso público.
+  </p>
+</section>
+
+<style>
+  .arrow {
+    display: grid;
+    place-items: center;
+    width: 44px;
+  }
+  .arrow svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .arrow[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+  }
+  @media (max-width: 700px) {
+    .wall {
+      --cols: 8;
+    }
+  }
+
+  .card {
+    width: min(360px, 100% - 16px);
+    margin: auto;
+    padding: 10px 10px 16px 18px;
+    border: 2px solid var(--color-ink);
+    border-radius: 4px;
+    background: #fff;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+    box-shadow: 0 10px 28px rgb(20 33 61 / 0.28);
+  }
+  /* Attached to its tile where the browser supports it; centred on screen elsewhere. */
+  @supports (top: anchor(bottom)) {
+    .card {
+      position: absolute;
+      position-anchor: var(--anchor);
+      inset: auto;
+      top: calc(anchor(bottom) + 10px);
+      left: clamp(8px, anchor(center) - 180px, max(8px, 100% - 368px));
+      margin: 0;
+      overflow: visible;
+    }
+    .card::before {
+      content: "";
+      position: fixed;
+      position-anchor: var(--anchor);
+      top: calc(anchor(bottom) + 4px);
+      left: calc(anchor(center) - 7px);
+      width: 14px;
+      height: 14px;
+      border: solid var(--color-ink);
+      border-width: 2px 0 0 2px;
+      background: #fff;
+      transform: rotate(45deg);
+    }
+  }
+</style>
+
+<script>
+  import { today } from "@/lib/format";
+  const $ = (id: string) => document.getElementById(id)!;
+  const now = today();
+  // The site may have been built days ago: set which tiles are already in place.
+  for (const t of document.querySelectorAll<HTMLElement>("[data-day]"))
+    t.classList.toggle("future", t.dataset.day! > now);
+
+  const months = [
+    ...document.querySelectorAll<HTMLElement>("[data-month]"),
+  ].filter((m) => m.dataset.month! <= now.slice(0, 7));
+  let i = months.findIndex((m) => !m.hidden);
+  const show = (n: number) => {
+    if (months[n]) {
+      months[i].hidden = true;
+      i = n;
+      months[i].hidden = false;
+      $("month").textContent = months[i].dataset.name!;
+      $("month-total").textContent = months[i].dataset.total!;
+    }
+    // aria-disabled instead of disabled, so the button keeps focus.
+    $("prev-month").ariaDisabled = String(i === 0);
+    $("next-month").ariaDisabled = String(i === months.length - 1);
+  };
+  $("prev-month").onclick = () => show(i - 1);
+  $("next-month").onclick = () => show(i + 1);
+  show(i);
+</script>

@@ -1,0 +1,13 @@
+---
+/** Decorative bars: always write the level's name next to them. */
+interface Props {
+  level: number;
+}
+---
+
+<span class={`bars r${Astro.props.level}`} aria-hidden="true">
+  <i></i>
+  <i></i>
+  <i></i>
+  <i></i>
+</span>

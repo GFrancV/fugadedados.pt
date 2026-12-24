@@ -1,0 +1,112 @@
+---
+import { EXPOSED, MONTHS, plural, RISK_LABELS } from "@/lib/format";
+import type { Leak } from "@/lib/registry";
+
+interface Props {
+  leaks: Leak[];
+}
+const { leaks } = Astro.props;
+const tally = (names: string[]) =>
+  [...Map.groupBy(names, (n) => n)]
+    .map(([n, xs]) => [n, xs.length] as const)
+    .sort((a, b) => b[1] - a[1]);
+
+const unspecified = leaks.filter((l) => !l.exposed.length).length;
+const severe = leaks.filter((l) => l.level >= 2).length;
+const sectors = tally(leaks.map((l) => l.entity.sector));
+const singles = sectors.filter(([, n]) => n === 1).length;
+const charts = [
+  {
+    title: "Dados expostos",
+    rows: [
+      ...tally(leaks.flatMap((l) => l.exposed.map((x) => EXPOSED[x].label))),
+      ["Por especificar", unspecified] as const,
+    ],
+    note: "Uma fuga pode expor vários tipos de dados.",
+  },
+  {
+    title: "Risco",
+    rows: RISK_LABELS.map(
+      (r, i) => [r, leaks.filter((l) => l.level === i).length] as const,
+    ).reverse(),
+  },
+  {
+    title: "Setor",
+    rows: [
+      ...sectors.filter(([, n]) => n > 1),
+      ...(singles ? [["Outros setores", singles] as const] : []),
+    ],
+  },
+];
+
+// The twelve months up to the latest one with leaks.
+const [endYear, endMonth] = leaks[0].date.split("-").map(Number);
+const months = Array.from({ length: 12 }, (_, i) => {
+  const d = new Date(Date.UTC(endYear, endMonth - 12 + i, 1));
+  return {
+    name: MONTHS[d.getUTCMonth()],
+    year: d.getUTCFullYear(),
+    n: leaks.filter((l) => l.date.startsWith(d.toISOString().slice(0, 7)))
+      .length,
+  };
+});
+const max = Math.max(...months.map((m) => m.n));
+const [start, end] = [months[0], months[11]];
+const period =
+  start.year === end.year
+    ? `em ${end.year}`
+    : `de ${start.name} de ${start.year} a ${end.name} de ${end.year}`;
+---
+
+<section
+  id="numeros"
+  aria-labelledby="numbers-title"
+  class="gutter bg-band pt-13 pb-14 text-[16px] leading-normal"
+>
+  <h2 id="numbers-title" class="text-[34px]">
+    O nosso registo, em números
+  </h2>
+  <p class="mt-2.5 mb-7 max-w-[66ch] text-[18px]">
+    {severe} das {plural(leaks.length, "fuga")} têm risco alto ou muito alto.
+    {unspecified > 0 &&
+      ` Em ${unspecified} ainda não se sabe ao certo que dados foram expostos.`}
+  </p>
+  <h3 class="mb-3">Fugas por mês {period}</h3>
+  <ul class="flex items-end gap-[clamp(2px,1vw,14px)] text-[12px] sm:text-[14px] md:text-[16px]">
+    {months.map((m) => (
+      <li class="min-w-0 flex-1 text-center">
+        <b>{m.n}</b>
+        <i
+          class="my-1 block min-h-0.5 bg-[#5b7cc4]"
+          style={`height:${Math.round((m.n / max) * 150)}px`}
+        ></i>
+        <span aria-hidden="true">{m.name.slice(0, 3)}</span>
+        <span class="sr-only">{m.name}</span>
+      </li>
+    ))}
+  </ul>
+  <p class="mt-3.5 mb-9 max-w-[76ch]">
+    Contamos só as fugas que documentámos, não todas as do país. Começámos pelos
+    casos mais recentes, por isso os últimos meses pesam mais.
+  </p>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,270px),1fr))] gap-x-11 gap-y-9">
+    {charts.map((c) => (
+      <div>
+        <h3 class="mb-3">{c.title}</h3>
+        <ul>
+          {c.rows.map(([label, n]) => (
+            <li class="grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_24px] items-center gap-2.5 py-1.25">
+              <span>{label}</span>
+              <i
+                class="h-3.5 min-w-0.5 bg-[#5b7cc4]"
+                style={`width:${Math.round((n / leaks.length) * 100)}%`}
+              ></i>
+              <b class="text-right">{n}</b>
+            </li>
+          ))}
+        </ul>
+        {c.note && <p class="mt-2 text-[14px] text-muted">{c.note}</p>}
+      </div>
+    ))}
+  </div>
+</section>

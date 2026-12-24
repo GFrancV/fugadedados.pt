@@ -1,0 +1,332 @@
+---
+// The full table is in the HTML; the script only hides, sorts and keeps the URL in step.
+import { EXPOSED, fold, RISK_LABELS, shortDate } from "@/lib/format";
+import type { Leak } from "@/lib/registry";
+import RiskBars from "./RiskBars.astro";
+
+interface Props {
+  leaks: Leak[];
+}
+const { leaks } = Astro.props;
+const sectors = [...new Set(leaks.map((l) => l.entity.sector))].sort((a, b) =>
+  a.localeCompare(b, "pt"),
+);
+const risks = RISK_LABELS.filter((_, i) =>
+  leaks.some((l) => l.level === i),
+).reverse();
+const searchable = (l: Leak) =>
+  fold(
+    [
+      l.entity.name,
+      l.title,
+      l.summary,
+      l.entity.sector,
+      ...l.exposed.map((x) => EXPOSED[x].label),
+    ].join(" "),
+  );
+---
+
+<section
+  id="fugas"
+  aria-labelledby="leaks-title"
+  class="gutter pt-12 pb-14 text-[16px] leading-normal"
+>
+  <h2 id="leaks-title" class="mb-4.5 text-[34px]">
+    Foi afetado?
+  </h2>
+  <search class="needs-js mb-6 flex flex-wrap gap-3">
+    <div class="flex-[4_1_280px]">
+      <label for="q" class="field-label">
+        Procurar uma entidade ou um dado
+      </label>
+      <input
+        id="q"
+        type="search"
+        class="field"
+        placeholder="Worten, IBAN, hospital…"
+        autocomplete="off"
+      />
+    </div>
+    <div class="flex-[1_1_150px]">
+      <label for="risk" class="field-label">
+        Risco
+      </label>
+      <select id="risk" class="field">
+        <option value="">Todos</option>
+        {risks.map((r) => (
+          <option>{r}</option>
+        ))}
+      </select>
+    </div>
+    <div class="flex-[1_1_150px]">
+      <label for="sector" class="field-label">
+        Setor
+      </label>
+      <select id="sector" class="field">
+        <option value="">Todos</option>
+        {sectors.map((s) => (
+          <option>{s}</option>
+        ))}
+      </select>
+    </div>
+  </search>
+  <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+    <div class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1">
+      <strong id="results" tabindex="-1" aria-live="polite">
+        {leaks.length} fugas
+      </strong>
+      <button type="button" id="clear" class="btn-light px-3.5" hidden>
+        Limpar filtros
+      </button>
+    </div>
+    <details class="risk-help">
+      <summary class="cursor-pointer py-2.5 underline">
+        Como medimos o risco
+      </summary>
+      <div class="max-w-[60ch] pt-1 pb-4">
+        <p>
+          É a nossa estimativa do dano que a fuga pode causar a uma pessoa. Não
+          é uma avaliação oficial.
+        </p>
+        <p>
+          <RiskBars level={3} /> <strong>Muito alto.</strong> Dados de saúde, ou
+          de cartões se permitirem pagamentos fraudulentos.
+        </p>
+        <p>
+          <RiskBars level={2} /> <strong>Alto.</strong> Documentos de
+          identidade, NIF, dados bancários, faturas ou palavras-passe.
+        </p>
+        <p>
+          <RiskBars level={1} /> <strong>Médio.</strong> Contacto ou perfil, ou
+          dados ainda por especificar.
+        </p>
+        <p>
+          <RiskBars level={0} /> <strong>Baixo.</strong> Só o email.
+        </p>
+      </div>
+    </details>
+  </div>
+  <table id="leaks">
+    <thead>
+      <tr>
+        <th scope="col" class="w-[18%]" aria-sort="descending">
+          <button type="button" data-sort="date">
+            Data
+            <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">
+              <path d="M6 1v11M2 8l4 4 4-4" />
+            </svg>
+          </button>
+        </th>
+        <th scope="col" class="w-[54%]">
+          Entidade e dados expostos
+        </th>
+        <th scope="col" class="w-[28%]">
+          <button type="button" data-sort="risk">
+            Risco
+            <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">
+              <path d="M3 5l3-3 3 3M3 9l3 3 3-3" />
+            </svg>
+          </button>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      {leaks.map((l) => (
+        <tr
+          data-date={l.date}
+          data-risk={l.level}
+          data-risk-label={l.riskLabel}
+          data-sector={l.entity.sector}
+          data-search={searchable(l)}
+        >
+          <td class="text-muted">{shortDate(l.date)}</td>
+          <th scope="row">
+            <a href={l.url} class="inline-block py-0.5 font-semibold">
+              {l.entity.name}
+            </a>
+            <br />
+            {l.summary}
+            {l.status && (
+              <>
+                <br />
+                <span class="text-[14px] text-muted">{l.status}</span>
+              </>
+            )}
+          </th>
+          <td>
+            <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <RiskBars level={l.level} />
+              {l.riskLabel}
+            </span>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p id="no-results" class="my-6" hidden>
+    Nenhuma ficha corresponde à pesquisa. Isso não quer dizer que a entidade
+    nunca tenha sofrido uma fuga.
+  </p>
+  <button type="button" id="toggle-all" class="btn mt-5" hidden></button>
+</section>
+
+<style>
+  .risk-help p {
+    margin-bottom: 8px;
+  }
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+  thead th {
+    padding-right: 12px;
+    border-bottom: 2px solid var(--color-ink);
+    font-weight: 600;
+    vertical-align: middle;
+  }
+  tbody > tr > * {
+    padding: 12px 12px 12px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  thead button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-weight: 600;
+  }
+  thead svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+</style>
+
+<script>
+  import { fold, plural } from "@/lib/format";
+  const PAGE = 10;
+  const ARROWS = {
+    none: "M3 5l3-3 3 3M3 9l3 3 3-3",
+    ascending: "M6 13V2M2 6l4-4 4 4",
+    descending: "M6 1v11M2 8l4 4 4-4",
+  };
+  // Public URL values, in Portuguese like the rest of the address.
+  const SORTS: Record<string, [string, boolean]> = {
+    "data-asc": ["date", true],
+    "risco-desc": ["risk", false],
+    "risco-asc": ["risk", true],
+  };
+
+  const $ = <T extends HTMLElement>(id: string) =>
+    document.getElementById(id) as T;
+  const q = $<HTMLInputElement>("q"),
+    risk = $<HTMLSelectElement>("risk"),
+    sector = $<HTMLSelectElement>("sector");
+  const body = $<HTMLTableElement>("leaks").tBodies[0];
+  const rows = [...body.rows];
+  const sorters = [
+    ...document.querySelectorAll<HTMLButtonElement>("[data-sort]"),
+  ];
+  let sort = "date",
+    ascending = false,
+    all = false;
+
+  function readUrl() {
+    const p = new URLSearchParams(location.search);
+    q.value = p.get("q") ?? "";
+    for (const [el, key] of [
+      [risk, "risco"],
+      [sector, "setor"],
+    ] as const) {
+      const value = p.get(key) ?? "";
+      el.value = [...el.options].some((o) => o.value === value) ? value : "";
+    }
+    [sort, ascending] = SORTS[p.get("ordem") ?? ""] ?? ["date", false];
+  }
+
+  function writeUrl() {
+    const url = new URL(location.href);
+    const order =
+      Object.keys(SORTS).find(
+        (k) => SORTS[k][0] === sort && SORTS[k][1] === ascending,
+      ) ?? "";
+    for (const [key, value] of [
+      ["q", q.value.trim()],
+      ["risco", risk.value],
+      ["setor", sector.value],
+      ["ordem", order],
+    ]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(history.state, "", url);
+  }
+
+  function render() {
+    const term = fold(q.value);
+    // `rows` starts newest first and sorting is stable, so equal risks stay in that order.
+    const key = (r: HTMLTableRowElement) =>
+      sort === "date" ? +r.dataset.date!.replaceAll("-", "") : +r.dataset.risk!;
+    const sorted = rows.toSorted(
+      (a, b) => (key(a) - key(b)) * (ascending ? 1 : -1),
+    );
+    const hits = sorted.filter(
+      ({ dataset: d }) =>
+        (!risk.value || d.riskLabel === risk.value) &&
+        (!sector.value || d.sector === sector.value) &&
+        d.search!.includes(term),
+    );
+    const visible = new Set(all ? hits : hits.slice(0, PAGE));
+    for (const r of sorted) r.hidden = !visible.has(r);
+    body.append(...sorted);
+
+    $("results").textContent = plural(hits.length, "fuga");
+    $("no-results").hidden = hits.length > 0;
+    $("clear").hidden = !(term || risk.value || sector.value);
+    $("toggle-all").hidden = hits.length <= PAGE;
+    $("toggle-all").textContent = all
+      ? `Ver só as ${PAGE} primeiras`
+      : `Ver as ${hits.length} fugas`;
+    for (const b of sorters) {
+      const state =
+        b.dataset.sort !== sort
+          ? "none"
+          : ascending
+            ? "ascending"
+            : "descending";
+      b.closest("th")!.setAttribute("aria-sort", state);
+      b.querySelector("path")!.setAttribute("d", ARROWS[state]);
+    }
+  }
+  const update = () => {
+    render();
+    writeUrl();
+  };
+
+  q.oninput = risk.onchange = sector.onchange = update;
+  for (const b of sorters)
+    b.onclick = () => {
+      ascending = b.dataset.sort === sort && !ascending;
+      sort = b.dataset.sort!;
+      update();
+    };
+  $("clear").onclick = () => {
+    q.value = risk.value = sector.value = "";
+    update();
+    $("results").focus();
+  };
+  $("toggle-all").onclick = () => {
+    all = !all;
+    render();
+  };
+  readUrl();
+  render();
+</script>

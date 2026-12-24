@@ -1,0 +1,27 @@
+---
+import RiskBars from "./RiskBars.astro";
+/** Decorative tile: fallen when it has a level, blank when `future`, whole otherwise. */
+interface Props {
+  level?: number;
+  future?: boolean;
+  label?: string | number;
+}
+const { level, future, label } = Astro.props;
+const fallen = level !== undefined;
+---
+
+<div
+  class:list={["tile", fallen && `fallen r${level}`, future && "future"]}
+  aria-hidden="true"
+>
+  <svg>
+    <use href={fallen ? "#wall" : "#tile"} />
+  </svg>
+  {label !== undefined && (
+    <b>
+      {label}
+      {fallen && <RiskBars level={level} />}
+    </b>
+  )}
+  <slot />
+</div>
