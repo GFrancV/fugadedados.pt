@@ -4,7 +4,7 @@ heading: Como escolhemos e avaliamos cada caso
 intro: As regras que seguimos em todas as fichas, para que as possa verificar ou contestar.
 ---
 import ContactLink from "@/components/ContactLink.astro";
-import RiskBars from "@/components/RiskBars.astro";
+import RiskBadge from "@/components/RiskBadge.astro";
 import Tile from "@/components/Tile.astro";
 
 ## Que casos publicamos
@@ -20,19 +20,24 @@ A última revisão é o dia em que procurámos casos novos pela última vez. Cad
 É a nossa estimativa do dano que a fuga pode causar a uma pessoa. Não é uma avaliação oficial. Conta o dado mais sensível que ficou exposto.
 
 <dl class="defs">
-  <div><dt><RiskBars level={3} />Muito alto</dt><dd>Dados de saúde, ou de cartões se permitirem pagamentos fraudulentos.</dd></div>
-  <div><dt><RiskBars level={2} />Alto</dt><dd>Documentos de identidade, NIF, dados bancários, faturas ou palavras-passe.</dd></div>
-  <div><dt><RiskBars level={1} />Médio</dt><dd>Contacto ou perfil. Também o usamos, de forma provisória, quando ainda não se sabe que dados foram expostos.</dd></div>
-  <div><dt><RiskBars level={0} />Baixo</dt><dd>Só o email.</dd></div>
+  <div><dt><RiskBadge level={3} /></dt><dd>Dados de saúde, ou de cartões se permitirem pagamentos fraudulentos.</dd></div>
+  <div><dt><RiskBadge level={2} /></dt><dd>Documentos de identidade, NIF, dados bancários, faturas ou palavras-passe.</dd></div>
+  <div><dt><RiskBadge level={1} /></dt><dd>Contacto ou perfil. Também o usamos, de forma provisória, quando ainda não se sabe que dados foram expostos.</dd></div>
+  <div><dt><RiskBadge level={0} /></dt><dd>Só o email.</dd></div>
 </dl>
 
 ## O que querem dizer as etiquetas
 
 <dl class="defs">
-  <div><dt>Sem etiqueta</dt><dd>A entidade ou uma autoridade confirmou o caso e sabe-se que dados estão em causa.</dd></div>
-  <div><dt>Alcance por confirmar</dt><dd>O caso é conhecido, mas falta saber ao certo que dados ou pessoas afetou. Voltamos a rever a ficha.</dd></div>
-  <div><dt>Não confirmada pela entidade</dt><dd>A imprensa noticiou o caso, mas nem a entidade nem uma autoridade o confirmou.</dd></div>
+  <div><dt><span class="chip key">NIF</span></dt><dd>Um dado sensível: os que fazem subir o risco para alto ou muito alto.</dd></div>
+  <div><dt><span class="chip">Nome</span></dt><dd>Outro dado exposto.</dd></div>
+  <div><dt><span class="chip open">Morada</span></dt><dd>Um dado por confirmar: alguma fonte refere-o, mas não é certo.</dd></div>
 </dl>
+
+Na lista, um «?» junto ao nome indica que falta confirmar algo:
+
+- **Alcance por confirmar:** o caso é conhecido, mas falta saber ao certo que dados afetou. Voltamos a rever a ficha.
+- **Não confirmada pela entidade:** a imprensa noticiou o caso, mas nem a entidade nem uma autoridade o confirmou.
 
 ## Como ler os azulejos
 
