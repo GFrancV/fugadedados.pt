@@ -1,6 +1,8 @@
 ---
+import Request from "@/components/Request.astro";
 import Layout from "@/layouts/Layout.astro";
 import { mailto } from "@/lib/format";
+import { accessLetter } from "@/lib/letters";
 
 const PDF = "https://www.cnpd.pt/media/";
 const REPORT = `${PDF}v50frkwy/relatorio-atividades-de-2025.pdf`;
@@ -82,18 +84,6 @@ const lisbon = [
 ] as const;
 const euros = (n: number) =>
   `${String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0")}\u00a0€`;
-const letter = `Ao encarregado da proteção de dados:
-
-Chamo-me (nome). Nos termos do artigo 15.º do RGPD, peço que me indiquem, no prazo de um mês:
-
-1. Se os meus dados foram afetados por alguma violação de dados, quais e quando.
-2. Uma cópia dos dados que têm sobre mim.
-3. Para que os usam, com quem os partilham e até quando os guardam.
-
-Se os meus dados foram afetados, peço também que me expliquem as consequências prováveis e as medidas que tomaram.
-
-Com os melhores cumprimentos,
-(nome)`;
 ---
 
 <Layout
@@ -335,43 +325,34 @@ Com os melhores cumprimentos,
     </section>
 
     <section aria-labelledby="fazer" class="gutter py-12">
-      <h2 id="fazer" class="mb-5">
-        O que pode fazer
-      </h2>
-      <div class="pairs">
-        <div>
-          <h3>Pergunte à entidade o que tem sobre si</h3>
-          <p class="mt-2 mb-3.5">
+      <h2 id="fazer">O que pode fazer</h2>
+      <div class="two">
+        <Request
+          id="access"
+          title="Pergunte à entidade o que tem sobre si"
+          letter={accessLetter()}
+        >
+          <p>
             É gratuito e, em regra, têm um mês para responder. Preencha o que
-            está entre parênteses.
+            está entre parênteses retos.
           </p>
-          <div
-            id="letter"
-            class="rounded-[3px] border border-field p-4 text-small whitespace-pre-wrap"
-            set:text={letter}
-          />
-          <button type="button" id="copy" class="btn needs-js mt-3.5">
-            Copiar carta
-          </button>
-          <p id="copied" role="status" class="note mt-2"></p>
-        </div>
+        </Request>
         <div>
           <h3>Não responderam? Queixe-se à CNPD</h3>
-          <p class="mt-2 mb-3.5">
+          <p class="mb-5">
             Use o formulário geral. Conte os factos por ordem, junte a carta que
             enviou e a data. A queixa é gratuita.
           </p>
           <a class="btn" href="https://www.cnpd.pt/cidadaos/participacoes/">
             Fazer queixa à CNPD
           </a>
-          <h3 class="mt-8">Sabe de uma fuga?</h3>
-          <p class="mt-2">
-            Se já é pública,{" "}
-            <a href={mailto("Avisar de uma fuga")}>avise-nos</a>. Cada caso
-            documentado é mais difícil de esquecer.
-          </p>
         </div>
       </div>
+      <p>
+        <strong>Sabe de uma fuga?</strong> Se já é pública,{" "}
+        <a href={mailto("Avisar de uma fuga")}>avise-nos</a>. Cada caso
+        documentado é mais difícil de esquecer.
+      </p>
     </section>
 
     <section aria-labelledby="mudar" class="gutter split bg-band py-12">
@@ -431,22 +412,11 @@ Com os melhores cumprimentos,
   </main>
 </Layout>
 
-<script>
-  const letter = document.getElementById("letter")!;
-  const status = document.getElementById("copied")!;
-  document.getElementById("copy")!.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(letter.textContent!.trim());
-      status.textContent = "Carta copiada.";
-    } catch {
-      getSelection()?.selectAllChildren(letter);
-      status.textContent =
-        "Não foi possível copiar. O texto está selecionado: copie-o à mão.";
-    }
-  });
-</script>
-
 <style>
+  /* The letter is white, and so is this section. */
+  main :global(.letter) {
+    border: 1px solid var(--color-line);
+  }
   .versus {
     display: grid;
     gap: 28px 40px;
