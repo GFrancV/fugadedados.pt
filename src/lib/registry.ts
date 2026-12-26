@@ -1,5 +1,5 @@
 import { getCollection } from "astro:content";
-import { EXPOSED, RISK_IDS, RISK_LABELS, today } from "@/lib/format";
+import { DATA, RISK_IDS, RISK_LABELS, today, toList } from "@/lib/format";
 
 export type Registry = Awaited<ReturnType<typeof load>>;
 export type Leak = Registry["leaks"][number];
@@ -31,11 +31,17 @@ async function load() {
       !l.origin || originById.has(l.origin),
       `unknown origin "${l.origin}"`,
     );
-    for (const x of l.exposed)
-      check(
-        level >= EXPOSED[x].minLevel,
-        `risk "${l.risk}" is too low for "${x}"`,
-      );
+    const data = [...l.exposed, ...l.possible];
+    check(
+      new Set(data).size === data.length,
+      "the same data is listed more than once",
+    );
+    check(
+      !data.length === !!l.unknown,
+      "needs either exposed data or `unknown`, not both",
+    );
+    for (const x of data)
+      check(level >= DATA[x].level, `risk "${l.risk}" is too low for "${x}"`);
     check(
       l.reviewed >= l.date && (!l.reviewAgain || l.reviewAgain > l.reviewed),
       "review dates out of order",
@@ -69,6 +75,11 @@ async function load() {
     .map((doc) => {
       const l = doc.data;
       const level = RISK_IDS.indexOf(l.risk);
+      const labels = (ids: typeof l.exposed) => ids.map((x) => DATA[x].label);
+      const sensitive = labels(l.exposed.filter((x) => DATA[x].level >= 2));
+      const other = labels(l.exposed.filter((x) => DATA[x].level < 2));
+      const possible = labels(l.possible);
+      const known = [...sensitive, ...other];
       return {
         ...l,
         id: doc.id,
@@ -78,11 +89,23 @@ async function load() {
         url: `/fuga/${doc.id}/`,
         level,
         riskLabel: RISK_LABELS[level],
+        data: { sensitive, other, possible },
+        summary: known.length
+          ? toList(known.slice(0, 3))
+          : "Dados por especificar",
         status: !l.confirmed
           ? "Não confirmada pela entidade"
-          : l.reviewAgain
+          : l.unknown || possible.length
             ? "Alcance por confirmar"
             : "",
+        /** Why something is still open, in one sentence. */
+        doubt: !l.confirmed
+          ? "Não confirmada pela entidade: só a imprensa noticiou o caso."
+          : l.unknown
+            ? "Alcance por confirmar: ainda não se sabe ao certo que dados foram expostos."
+            : possible.length
+              ? `Alcance por confirmar: pode incluir também ${toList(possible, true)}.`
+              : "",
       };
     })
     .sort(

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { defineCollection } from "astro:content";
 import { file, glob } from "astro/loaders";
 import { z } from "astro/zod";
-import { EXPOSED, type ExposedId, RISK_IDS } from "@/lib/format";
+import { DATA, type DataId, RISK_IDS } from "@/lib/format";
 
 // The full registry lives in a private repository next to this one. Without it, the public sample is used.
 const PRIVATE_DATA = "../fugadedados-dados/data";
@@ -24,6 +24,7 @@ const day = z.preprocess(
   z.iso.date(),
 );
 const text = z.string().trim().min(1);
+const dataIds = z.array(z.enum(Object.keys(DATA) as [DataId, ...DataId[]]));
 
 const leaks = defineCollection({
   loader: glob({ base: `${base}/leaks`, pattern: "*.md" }),
@@ -35,19 +36,40 @@ const leaks = defineCollection({
     /** The entity or an authority confirms the incident, even if the affected data is still unknown. */
     confirmed: z.boolean(),
     title: text,
-    summary: text,
-    exposed: z.array(
-      z.enum(Object.keys(EXPOSED) as [ExposedId, ...ExposedId[]]),
-    ),
+    exposed: dataIds,
+    /** Mentioned by some source, but not certain. */
+    possible: dataIds.default([]),
+    /** Shown below each group of data. */
+    notes: z
+      .strictObject({
+        sensitive: text.optional(),
+        other: text.optional(),
+        possible: text.optional(),
+      })
+      .default({}),
+    /** Why the exposed data is not known. Only for leaks without any. */
+    unknown: text.optional(),
     /** Only when a source states the figure as certain. */
     affected: text.optional(),
-    data: text,
+    /** Heading for `response`, when it is not the entity's. */
+    responseTitle: text.default("Resposta da entidade"),
     response: text,
     advice: z.array(text).min(1),
     incidentDate: day.optional(),
     detectedDate: day.optional(),
     /** Day the affected people were told. */
     noticeDate: day.optional(),
+    /** More dates for the timeline. One on a known date replaces its standard text. */
+    events: z
+      .array(
+        z.strictObject({
+          date: day,
+          /** Shown instead of the date, for periods. */
+          when: text.optional(),
+          text,
+        }),
+      )
+      .default([]),
     origin: text.optional(),
     unnamedSupplier: z.boolean().default(false),
     sources: z
@@ -69,6 +91,8 @@ const entities = defineCollection({
   schema: z.strictObject({
     id: z.string().regex(/^[a-z0-9]+$/),
     name: text,
+    /** Other words people may search for. */
+    aliases: z.array(text).default([]),
     sector: text,
     ownership: z.enum(["state-company", "public-body"]).nullable(),
     psi20Group: text.nullable(),

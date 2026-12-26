@@ -9,6 +9,7 @@
   },
   {
     "id": "acesaveironorte",
+    "aliases": ["SNS", "centro de saúde", "hospital"],
     "name": "ACES Aveiro Norte",
     "sector": "Saúde",
     "ownership": "public-body",
