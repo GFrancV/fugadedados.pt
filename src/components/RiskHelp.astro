@@ -1,0 +1,57 @@
+---
+/** "?" button that explains the risk levels. Once per page. */
+import { RISK_HELP } from "@/lib/format";
+import Icon from "./Icon.astro";
+import RiskBadge from "./RiskBadge.astro";
+---
+
+<button
+  type="button"
+  class="q"
+  style="anchor-name: --risk-help"
+  popovertarget="risk-help"
+  aria-label="O que significa o risco"
+>
+  <Icon name="help" />
+</button>
+<div
+  popover
+  id="risk-help"
+  class="pop"
+  style="--anchor: --risk-help; --width: 400px"
+  role="dialog"
+  aria-label="O que significa o risco"
+>
+  <p>
+    É a nossa estimativa do dano que a fuga pode causar a uma pessoa. Não é uma
+    avaliação oficial.
+  </p>
+  <ul>
+    {RISK_HELP.map(([level, text]) => (
+      <li>
+        <span>
+          <RiskBadge level={level} />
+        </span>
+        <p>{text}</p>
+      </li>
+    ))}
+  </ul>
+  <a href="/criterios/#como-medimos-o-risco">Como medimos o risco</a>
+</div>
+
+<style>
+  li {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 14px;
+    padding-top: 12px;
+  }
+  li p {
+    padding-top: 2px;
+  }
+  a {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 4px 0;
+  }
+</style>

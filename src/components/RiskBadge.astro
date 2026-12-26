@@ -1,0 +1,26 @@
+---
+import { RISK_LABELS } from "@/lib/format";
+import RiskBars from "./RiskBars.astro";
+interface Props {
+  level: number;
+  /** Starts with "Risco", for places without a heading that says so. In tables, only on phones. */
+  full?: boolean | "phone";
+}
+const { level, full } = Astro.props;
+const label = RISK_LABELS[level];
+const long = `Risco ${label.toLowerCase()}`;
+---
+
+<span class={`badge r${level}`}>
+  <RiskBars level={level} />
+  {full === "phone" ? (
+    <>
+      <span class="phone-only">{long}</span>
+      <span class="not-phone">{label}</span>
+    </>
+  ) : full ? (
+    long
+  ) : (
+    label
+  )}
+</span>

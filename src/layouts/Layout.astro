@@ -37,7 +37,7 @@ const og = {
   image: new URL(`/og/${image}.png`, Astro.site),
   "image:width": 1200,
   "image:height": 630,
-  "image:alt": `Fila de azulejos com um caído e o texto «${image === "site" ? siteTitle : title}».`,
+  "image:alt": `Cartão do fugadedados.pt: ${image === "site" ? siteTitle : title}.`,
 };
 ---
 
@@ -66,6 +66,9 @@ const og = {
       <style is:inline>
         .needs-js {
           display: none !important;
+        }
+        .letter {
+          display: block !important;
         }
       </style>
     </noscript>

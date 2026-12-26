@@ -1,0 +1,28 @@
+---
+/** Exposed data, one chip each: the sensitive ones first and darker. */
+interface Props {
+  sensitive?: string[];
+  other?: string[];
+  possible?: string[];
+  /** How many of the less sensitive ones to show at most, in tables. */
+  max?: number;
+}
+const { sensitive = [], other = [], possible = [], max } = Astro.props;
+// Hiding a single chip would save no room.
+const cut = max !== undefined && other.length > max + 1 ? max : other.length;
+---
+
+<ul class="flex flex-wrap gap-1.5">
+  {sensitive.map((x) => (
+    <li class="chip key">{x}</li>
+  ))}
+  {other.slice(0, cut).map((x) => (
+    <li class="chip">{x}</li>
+  ))}
+  {possible.map((x) => (
+    <li class="chip open">{x}</li>
+  ))}
+  {cut < other.length && (
+    <li class="note self-center">e mais {other.length - cut}</li>
+  )}
+</ul>
