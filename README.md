@@ -1,41 +1,43 @@
+<div align="center">
+
+<img src="./public/apple-touch-icon.png" width="75" alt="fugadedados.pt logo" />
+
 # fugadedados.pt
 
-Public registry of data leaks affecting people in Portugal: what happened, what data was exposed and what to do about it. Inspired by [brechas.es](https://github.com/midudev/brechas.es).
+**The public registry of data leaks in Portugal.**
 
-Static site built with [Astro](https://astro.build) and Tailwind CSS. No cookies, no analytics, no server code.
+What happened, what data was exposed, how serious it is and what to do about it. Always with public sources.
 
-## Development
+[Website](https://fugadedados.pt) · [Impunity](https://fugadedados.pt/impunidade/) · [Manifesto](https://fugadedados.pt/manifesto/) · [Criteria](https://fugadedados.pt/criterios/)
 
-Requires Node 22.23+ and pnpm.
+**English** · [Português](README.pt.md)
 
-```sh
-pnpm install
-pnpm dev
-```
+</div>
 
-| Command | What it does |
-| --- | --- |
-| `pnpm build` | Validates the data and writes the site to `dist/` |
-| `pnpm preview` | Serves `dist/` locally |
-| `pnpm release` | Builds with the full registry and deploys to Cloudflare |
+<p align="center">
+  <a href="https://fugadedados.pt"><img src="./.github/home.png" width="900" alt="Home page of fugadedados.pt: a wall of tiles where each fallen tile is a day with data leaks" /></a>
+</p>
 
-## Data
+Those who lose our data almost never answer for it. This project exists so that these cases are not forgotten, and to demand more security, transparency and consequences.
 
-This repository only holds a sample, in `src/content/sample`. The full registry lives in a private repository, `fugadedados-dados`, cloned next to this one. When it is there it is used automatically; set `SAMPLE=1` to ignore it. `pnpm release` fails without it, so the sample can never go live by mistake.
+The site is in European Portuguese. It has no cookies and no ads, and it never links to stolen data or names victims.
 
-Both have the same layout:
+## What you will find
 
-| Path | Contents |
-| --- | --- |
-| `leaks/<entity>-<date>.md` | One leak per file: facts in the body, everything else in the frontmatter |
-| `entities.json` | Companies and public bodies |
-| `origins.json` | Suppliers where a leak started |
-| `registry.json` | `lastReviewed`: the last day someone looked for new cases. Changed by hand |
+- **A registry of leaks** and the [entities](https://fugadedados.pt/entidades/) involved, with search and filters by data, risk and sector. The [criteria](https://fugadedados.pt/criterios/) explain which cases get in and how the risk is measured.
+- **Impunity in numbers.** Data breach cases and fines from the Portuguese data protection authority (CNPD) since 2019, with sources. In 2025 there were 472 cases and 2 fines.
+- **A manifesto** with five demands for companies, the State and Parliament.
+- **Letters ready to send**, to ask an entity what data it holds about you or to have it erased.
 
-`src/content.config.ts` defines the fields and `src/lib/registry.ts` the rules between them, such as the lowest risk each kind of data implies. The kinds of data and their names are listed in `DATA`, in `src/lib/format.ts`. The build stops when any of them is broken.
+## Contributing
 
-Code and documentation are in English. Site texts and content are in European Portuguese.
+- **Report a leak that is already public, or correct a record:** [write to us](https://fugadedados.pt/criterios/#correções-e-direito-de-resposta) and include the source. Do not send stolen data.
+- **Improve the site:** open an issue or a pull request. They are public, so leave personal data out.
+
+This repository holds the code and a sample of the records. The full registry is in a private repository. To set up the project, follow [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## License
 
 The code is under the [MIT license](LICENSE). It does not cover the texts and data of the leak records, nor the brands and news they mention.
+
+An independent project by [GFrancV](https://github.com/GFrancV), inspired by [brechas.es](https://brechas.es). It does not represent the CNPD or any entity in the registry.
