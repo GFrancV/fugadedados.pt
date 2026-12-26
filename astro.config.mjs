@@ -46,7 +46,7 @@ export default defineConfig({
       provider: google,
       name: "Public Sans",
       cssVariable: "--font-og-text",
-      weights: [600],
+      weights: [400, 600],
       styles: ["normal"],
       subsets: ["latin"],
       formats: ["woff"],
