@@ -1,12 +1,16 @@
 ---
 import { render } from "astro:content";
 import BackLink from "@/components/BackLink.astro";
-import CorrectionBox from "@/components/CorrectionBox.astro";
-import KeyFacts from "@/components/KeyFacts.astro";
-import RiskBars from "@/components/RiskBars.astro";
+import DataChips from "@/components/DataChips.astro";
+import Icon from "@/components/Icon.astro";
+import Related from "@/components/Related.astro";
+import Request from "@/components/Request.astro";
+import RiskBadge from "@/components/RiskBadge.astro";
+import RiskHelp from "@/components/RiskHelp.astro";
 import Tile from "@/components/Tile.astro";
 import Layout from "@/layouts/Layout.astro";
-import { EMAIL, longDate } from "@/lib/format";
+import { longDate, mailto } from "@/lib/format";
+import { accessLetter } from "@/lib/letters";
 import { getRegistry, type Leak } from "@/lib/registry";
 
 export async function getStaticPaths() {
@@ -35,20 +39,38 @@ const related = leaks
   .sort((a, b) => closeness(b) - closeness(a))
   .slice(0, 3);
 
-const dated = [
+// An event on a known date replaces the standard text of that day.
+const events = [
   { date: l.incidentDate, text: "Acontece o incidente" },
   { date: l.detectedDate, text: "O incidente é detetado" },
   { date: l.date, text: "O caso torna-se público" },
   { date: l.noticeDate, text: "As pessoas afetadas são avisadas" },
-]
-  .filter((e): e is { date: string; text: string } => !!e.date)
-  .sort((a, b) => a.date.localeCompare(b.date));
+].filter(
+  (e): e is { date: string; text: string } =>
+    !!e.date && !l.events.some((o) => o.date === e.date),
+);
+const timeline = [
+  ...events.map((e) => ({ ...e, when: undefined })),
+  ...l.events,
+].sort((a, b) => a.date.localeCompare(b.date));
+// Periods are only used for incidents without an exact day.
+const undated = !l.incidentDate && !l.events.some((e) => e.when);
+
+const data = [
+  { label: "Mais sensíveis", chips: "sensitive" },
+  {
+    label: l.data.sensitive.length ? "Outros dados" : "Confirmados",
+    chips: "other",
+  },
+  { label: "Por confirmar", chips: "possible" },
+] as const;
+const { privacyEmail } = l.entity;
 ---
 
 <Layout
   title={l.title}
   description={`${l.entity.name}, ${date}. Dados expostos: ${l.summary}. Risco ${l.riskLabel.toLowerCase()}. O que deve fazer e fontes.`}
-  skip={["#fazer", "Saltar para o que deve fazer"]}
+  skip={["#dados", "Saltar para os dados expostos"]}
   image={l.id}
 >
   <div class="wall strip" aria-hidden="true">
@@ -58,170 +80,181 @@ const dated = [
   </div>
   <main>
     <article>
-      <div class="gutter pt-5 pb-9">
+      <header class="gutter pt-5">
         <BackLink href="/#fugas">Todas as fugas</BackLink>
-        <p class="my-2">
-          <a href={`/entidade/${l.entity.id}/`} class="font-semibold">
+        <p class="mt-2.5 mb-1.5">
+          <a href={`/entidade/${l.entity.id}/`} class="name">
             {l.entity.name}
           </a>
-          , {date}
         </p>
-        <h1 class="mb-5.5 max-w-[20em] text-[clamp(32px,4.2vw,46px)] leading-[1.08]">
-          {l.title}
-        </h1>
-        {l.status && (
-          <p class="-mt-2 mb-5.5">
-            <a href="/criterios/#o-que-querem-dizer-as-etiquetas">{l.status}</a>
-          </p>
-        )}
-        <KeyFacts
-          facts={[
-            { label: "Risco estimado", value: l.riskLabel, level: l.level },
-            { label: "Dados expostos", value: l.summary },
-            {
-              label: "Pessoas afetadas",
-              value: l.affected ?? "Sem número confirmado",
-            },
-          ]}
-        />
-      </div>
+        <h1 class="max-w-[20em]">{l.title}</h1>
+        <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-b-2 border-ink pb-3.5">
+          <span class="flex items-center gap-0.5">
+            <RiskBadge level={l.level} full />
+            <RiskHelp />
+          </span>
+          <span>{date}</span>
+          {l.affected && (
+            <span>
+              Afetou{" "}
+              <strong>
+                {l.affected[0].toLowerCase() + l.affected.slice(1)}
+              </strong>
+            </span>
+          )}
+          {!l.confirmed && <span class="text-muted">{l.status}</span>}
+        </div>
+      </header>
       <section
-        id="fazer"
+        id="dados"
         tabindex="-1"
-        aria-labelledby="advice-title"
-        class="gutter bg-band pt-9 pb-10"
+        aria-labelledby="data-title"
+        class="gutter pt-7 pb-8"
       >
-        <h2 id="advice-title" class="mb-3">
-          O que deve fazer
-        </h2>
-        <div class="two-cols">
-          <ol class="steps">
-            {l.advice.map((a) => (
-              <li>
-                <span>{a}</span>
-              </li>
-            ))}
-          </ol>
-          <div>
-            <p class="mb-1.5">
-              <strong>Precisa de ajuda?</strong>
-            </p>
-            <p>
-              Linha Internet Segura, da APAV:{" "}
-              <a
-                href="tel:+351800219090"
-                class="font-semibold whitespace-nowrap"
-              >
-                800 21 90 90
-              </a>
-              . Gratuita, dias úteis das 8h às 23h.
-            </p>
+        <h2 id="data-title">Dados expostos</h2>
+        {l.unknown ? (
+          <div class="unknown">
+            <Icon name="help" size={24} />
+            <strong class="text-lead leading-[1.35]">Ainda não se sabe</strong>
+            <p>{l.unknown}</p>
           </div>
-        </div>
+        ) : (
+          <dl class="data mt-3.5">
+            {data
+              .filter((g) => l.data[g.chips].length)
+              .map((g) => (
+                <div>
+                  <dt class="note">{g.label}</dt>
+                  <dd>
+                    <DataChips {...{ [g.chips]: l.data[g.chips] }} />
+                    {l.notes[g.chips] && (
+                      <p class="note mt-2 max-w-[62ch]">{l.notes[g.chips]}</p>
+                    )}
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        )}
       </section>
-      <div class="gutter two-cols pt-11 pb-12">
-        <div class="facts">
-          <h2 class="mb-3">O que aconteceu</h2>
-          <Content />
-          {l.origin && (
-            <>
-              <h3>Onde começou</h3>
-              <p>
-                <strong>{l.origin.name}.</strong> {l.origin.description}
-              </p>
-            </>
-          )}
-          {l.unnamedSupplier && (
-            <>
-              <h3>Onde começou</h3>
-              <p>Num fornecedor que a entidade não identificou.</p>
-            </>
-          )}
-          <h3>Que dados ficaram expostos</h3>
-          <p>{l.data}</p>
-          <h3>Resposta da entidade</h3>
-          <p>{l.response}</p>
-        </div>
-        <div class="grid content-start gap-9">
+      <div class="gutter pb-12">
+        <div class="two-cols border-t border-line pt-8">
+          <div class="facts">
+            <h2 class="mb-3">O que aconteceu</h2>
+            <Content />
+            {l.origin && (
+              <>
+                <h3>Onde começou</h3>
+                <p>
+                  <strong>{l.origin.name}.</strong> {l.origin.description}
+                </p>
+              </>
+            )}
+            {l.unnamedSupplier && (
+              <>
+                <h3>Onde começou</h3>
+                <p>Num fornecedor que a entidade não identificou.</p>
+              </>
+            )}
+            <h3>{l.responseTitle}</h3>
+            <p>{l.response}</p>
+          </div>
           <section aria-labelledby="timeline-title">
-            <h2 id="timeline-title" class="mb-3">
+            <h2 id="timeline-title" class="mb-3.5">
               Cronologia
             </h2>
             <ol class="timeline">
-              {!l.incidentDate && (
+              {undated && (
                 <li class="undated">
                   <strong>Incidente</strong>
                   <br />
                   Sem data exata divulgada
                 </li>
               )}
-              {dated.map((e) => (
+              {timeline.map((e) => (
                 <li>
-                  <strong>{longDate(e.date)}</strong>
+                  <strong>{e.when ?? longDate(e.date)}</strong>
                   <br />
                   {e.text}
                 </li>
               ))}
             </ol>
           </section>
-          <section aria-labelledby="sources-title">
-            <h2 id="sources-title" class="mb-3">
-              Fontes
-            </h2>
-            <ul>
-              {l.sources.map((s) => (
-                <li>
-                  {s.url ? (
-                    <a href={s.url} class="inline-block py-1">
-                      {s.title}
-                    </a>
-                  ) : (
-                    s.title
-                  )}
-                </li>
-              ))}
-            </ul>
-            <p class="note mt-3">Ficha revista a {longDate(l.reviewed)}.</p>
-          </section>
         </div>
       </div>
-      <CorrectionBox
-        subject={`Corrigir ficha: ${l.entity.name}, ${date}`}
-        button="Corrigir esta ficha"
+      <section
+        id="fazer"
+        aria-labelledby="advice-title"
+        class="gutter bg-band pt-10 pb-11"
       >
-        <strong>Falta algo ou há um erro?</strong> As entidades também podem
-        responder. Escreva para {EMAIL}.
-      </CorrectionBox>
-    </article>
-    {related.length > 0 && (
-      <section aria-labelledby="related-title" class="gutter pb-14">
-        <h2 id="related-title" class="mb-3">
-          Outras fugas relacionadas
-        </h2>
-        <ul class="cards">
-          {related.map((o) => (
-            <li class="border-t border-line pt-3.5">
-              <a href={o.url} class="inline-block py-0.5 font-semibold">
-                {o.entity.name}
-              </a>
-              <p>{o.summary}</p>
-              {o.status && <p class="note">{o.status}</p>}
-              <p class="flex items-center gap-2.5">
-                <RiskBars level={o.level} />
-                {o.riskLabel}, {longDate(o.date)}
-              </p>
+        <h2 id="advice-title">O que deve fazer</h2>
+        <div class="two">
+          <div>
+            <h3>Proteja-se</h3>
+            <ul class="tips">
+              {l.advice.map((a) => (
+                <li>{a}</li>
+              ))}
+            </ul>
+          </div>
+          <Request
+            id="access"
+            title="Não sabe se foi afetado?"
+            letter={accessLetter(date)}
+          >
+            <p>
+              Pergunte à entidade. É gratuito e, em regra, tem um mês para
+              responder. Copie o nosso pedido e envie-o para{" "}
+              {privacyEmail ? (
+                <a href={`mailto:${privacyEmail}`} class="wrap-anywhere">
+                  {privacyEmail}
+                </a>
+              ) : (
+                "o contacto que está na política de privacidade"
+              )}
+              .
+            </p>
+          </Request>
+        </div>
+        <p>
+          <strong>Precisa de ajuda?</strong> Linha Internet Segura, da APAV:{" "}
+          <a href="tel:+351800219090" class="font-semibold whitespace-nowrap">
+            800 21 90 90
+          </a>
+          . Gratuita, dias úteis das 8h às 23h.
+        </p>
+      </section>
+      <section aria-labelledby="sources-title" class="gutter pt-10 pb-11">
+        <h2 id="sources-title">Fontes</h2>
+        <ul class="mt-2.5 mb-3 flex flex-wrap gap-x-7 gap-y-1">
+          {l.sources.map((s) => (
+            <li class="py-1">
+              {s.url ? <a href={s.url}>{s.title}</a> : s.title}
             </li>
           ))}
         </ul>
+        <p class="note">
+          Ficha revista a {longDate(l.reviewed)}.{" "}
+          <a
+            href={mailto(`Corrigir ficha: ${l.entity.name}, ${date}`)}
+            class="inline-block py-1"
+          >
+            Corrigir esta ficha
+          </a>
+        </p>
       </section>
-    )}
+    </article>
+    <Related
+      title="Outras fugas relacionadas"
+      items={related.map((o) => ({ ...o, name: o.entity.name }))}
+    />
+    <div class="pb-16"></div>
   </main>
 </Layout>
 
 <style>
   .two-cols {
     display: grid;
-    gap: 48px 64px;
+    gap: 32px 64px;
   }
   .two-cols :global(:is(p, li)) {
     max-width: 62ch;
@@ -232,21 +265,48 @@ const dated = [
   .facts :global(p + p) {
     margin-top: 12px;
   }
-  .steps {
-    counter-reset: step;
-  }
-  .steps li {
-    counter-increment: step;
+  .data > div {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    padding: 12px 0;
-    border-top: 1px solid #b9c6e4;
+    gap: 8px 24px;
+    align-items: baseline;
+    padding: 13px 0;
+    border-top: 1px solid var(--color-line);
+  }
+  .data :global(.chip) {
+    min-height: 32px;
+    padding-inline: 11px;
+    font-size: var(--text-body);
+  }
+  .data :global(ul) {
+    gap: 8px;
+  }
+  .unknown {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 14px;
+    max-width: 720px;
+    margin-top: 16px;
+    padding: 20px;
+    border-radius: 6px;
+    background: #efeade;
+  }
+  .unknown :global(.icon) {
+    margin-top: 1px;
+    color: #5c4f33;
+  }
+  .unknown p {
+    grid-column: 2;
+  }
+  .tips li {
     overflow-wrap: anywhere;
   }
-  .steps li::before {
-    content: counter(step);
-    font: 500 22px/1.15 var(--font-title);
-    color: var(--color-blue);
+  .tips li + li {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #b9c6e4;
+  }
+  .timeline {
+    margin-left: 6px;
   }
   .timeline li {
     position: relative;
@@ -272,7 +332,10 @@ const dated = [
   }
   @media (min-width: 801px) {
     .two-cols {
-      grid-template-columns: minmax(0, 1fr) 280px;
+      grid-template-columns: minmax(0, 1fr) 300px;
+    }
+    .data > div {
+      grid-template-columns: 170px minmax(0, 1fr);
     }
   }
   @media (max-width: 700px) {

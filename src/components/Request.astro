@@ -1,0 +1,103 @@
+---
+/** A ready-made request to copy. The text goes next to the column, so that both can be placed in a `.two` grid. */
+import Icon from "./Icon.astro";
+interface Props {
+  id: string;
+  title: string;
+  letter: string;
+}
+const { id, title, letter } = Astro.props;
+---
+
+<div>
+  <h3 id={`${id}-title`}>{title}</h3>
+  <slot />
+  <div class="needs-js mt-5 flex flex-wrap items-center gap-x-7 gap-y-2">
+    <button
+      type="button"
+      class="btn copy justify-center"
+      data-letter={id}
+      aria-describedby={`${id}-title`}
+    >
+      Copiar pedido
+    </button>
+    <button
+      type="button"
+      class="see inline-flex min-h-11 items-center gap-1.5 text-blue"
+      aria-expanded="false"
+      aria-controls={id}
+      aria-describedby={`${id}-title`}
+    >
+      <span class="underline">Ver o texto</span>
+      <Icon name="chevron" size={16} />
+    </button>
+    <span class="sr-only" role="status"></span>
+  </div>
+</div>
+<div id={id} class="letter">
+  {letter}
+</div>
+
+<style>
+  .copy {
+    min-width: 190px;
+  }
+  .see :global(.icon) {
+    transition: rotate 0.18s;
+  }
+  .see[aria-expanded="true"] :global(.icon) {
+    rotate: 180deg;
+  }
+  .letter {
+    max-width: 720px;
+    padding: 24px 28px;
+    border-radius: 4px;
+    background: #fff;
+    white-space: pre-line;
+  }
+  .letter:not(.shown) {
+    display: none;
+  }
+  @media (max-width: 800px) {
+    .copy {
+      width: 100%;
+    }
+    .letter {
+      padding: 18px 16px;
+    }
+  }
+</style>
+
+<script>
+  for (const copy of document.querySelectorAll<HTMLElement>(".copy")) {
+    const letter = document.getElementById(copy.dataset.letter!)!;
+    const see = copy.nextElementSibling as HTMLElement;
+    const status = see.nextElementSibling!;
+    const show = (open: boolean) => {
+      letter.classList.toggle("shown", open);
+      see.ariaExpanded = String(open);
+      see.firstElementChild!.textContent = open
+        ? "Esconder o texto"
+        : "Ver o texto";
+    };
+    see.onclick = () => show(!letter.classList.contains("shown"));
+    let timer = 0;
+    copy.onclick = async () => {
+      let text = "Pedido copiado";
+      try {
+        await navigator.clipboard.writeText(letter.textContent);
+      } catch {
+        // Without clipboard permission, leave the text selected.
+        show(true);
+        getSelection()!.selectAllChildren(letter);
+        text = "Texto selecionado: copie-o";
+      }
+      copy.textContent = status.textContent = text;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        copy.textContent = "Copiar pedido";
+        status.textContent = "";
+      }, 3000);
+    };
+  }
+</script>

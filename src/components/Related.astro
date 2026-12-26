@@ -1,0 +1,31 @@
+---
+/** Short list of links to other leaks or entities. */
+import { shortDate } from "@/lib/format";
+import Icon from "./Icon.astro";
+import RiskBadge from "./RiskBadge.astro";
+interface Props {
+  title: string;
+  items: { url: string; name: string; date: string; level: number }[];
+}
+const { title, items } = Astro.props;
+---
+
+{items.length > 0 && (
+  <section aria-labelledby="related-title" class="gutter">
+    <h2 id="related-title" class="mb-3.5">
+      {title}
+    </h2>
+    <ul class="related">
+      {items.map((i) => (
+        <li>
+          <span class="note">{shortDate(i.date)}</span>
+          <a href={i.url} class="row-link">
+            {i.name}
+          </a>
+          <RiskBadge level={i.level} full />
+          <Icon name="arrow" size={20} />
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
