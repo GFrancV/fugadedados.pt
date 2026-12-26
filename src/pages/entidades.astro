@@ -1,124 +1,156 @@
 ---
-import RiskBars from "@/components/RiskBars.astro";
+import FilterTable from "@/components/FilterTable.astro";
+import Icon from "@/components/Icon.astro";
+import RiskBadge from "@/components/RiskBadge.astro";
+import RiskHelp from "@/components/RiskHelp.astro";
 import Layout from "@/layouts/Layout.astro";
-import { EMAIL, fold, plural, shortDate } from "@/lib/format";
+import { fold, RISK_LABELS, shortDate } from "@/lib/format";
 import { getRegistry, worst } from "@/lib/registry";
 const { entities } = await getRegistry();
-const sectors = [...Map.groupBy(entities, (e) => e.sector)].sort(([a], [b]) =>
-  a.localeCompare(b, "pt"),
-);
+const rows = entities.map((e) => ({ ...e, level: worst(e.leaks).level }));
 ---
 
 <Layout
   title="Entidades com fugas no registo"
-  description="Lista, por setor, das empresas e dos organismos com fugas de dados documentadas em Portugal."
-  skip={["#lista", "Saltar para a lista"]}
+  description="Lista das empresas e dos organismos com fugas de dados documentadas em Portugal, com o setor, a última fuga e o risco."
+  skip={["#results", "Saltar para a lista"]}
+  image="entidades"
   border
 >
-  <main class="gutter pt-10 pb-15">
-    <h1 class="mb-2.5">Entidades com fugas no registo</h1>
-    <p class="mb-6.5 max-w-[62ch] text-[18px]">
-      São {entities.length}, por setor. Uma entidade que não aparece aqui pode
-      ter tido fugas que ainda não documentámos.
+  <main class="pt-10 pb-16">
+    <h1 class="gutter mb-2.5">Entidades com fugas no registo</h1>
+    <p class="gutter mb-3.5 text-lead text-pretty">
+      Se uma entidade não aparece aqui, pode ter tido fugas que ainda não
+      documentámos.
     </p>
-    <search class="needs-js mb-4 block max-w-[520px]">
-      <label for="q" class="field-label">
-        Procurar por nome ou setor
-      </label>
-      <input
-        id="q"
-        type="search"
-        class="field"
-        placeholder="IKEA, saúde, câmara…"
-        autocomplete="off"
-      />
-    </search>
-    <p id="count" aria-live="polite" class="mb-3.5 font-semibold">
-      {plural(entities.length, "entidade")}
-    </p>
-    <div id="lista" tabindex="-1">
-      {sectors.map(([sector, items]) => (
-        <section class="sector">
-          <h2 class="text-[24px] leading-tight">{sector}</h2>
-          <ul class="grid gap-3.5">
-            {items.map((e) => {
-              const top = worst(e.leaks);
-              return (
-                <li data-search={fold(`${e.name} ${sector}`)}>
-                  <a
-                    href={e.url}
-                    class="justify-self-start py-0.5 font-semibold"
-                  >
-                    {e.name}
-                  </a>
-                  <span>
-                    {plural(e.leaks.length, "fuga")},{" "}
-                    {shortDate(e.leaks[0].date)}
-                  </span>
-                  <span class="flex items-center gap-2.5">
-                    <RiskBars level={top.level} />
-                    {top.riskLabel}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </div>
-    <p id="no-results" class="border-t border-line py-5" hidden>
-      Não temos fichas dessa entidade. Isso não quer dizer que nunca tenha
-      sofrido uma fuga. Se souber de um caso com fonte pública, escreva para{" "}
-      {EMAIL}.
-    </p>
-    <p class="note mt-5">
-      A data é a da fuga mais recente. O risco é o mais alto entre as fugas da
-      entidade.
-    </p>
+    <FilterTable
+      total={rows.length}
+      noun="entidade"
+      placeholder="Procurar entidade ou setor"
+      filters={[
+        {
+          id: "sector",
+          param: "setor",
+          label: "Setor",
+          options: [...new Set(rows.map((e) => e.sector))].sort((a, b) =>
+            a.localeCompare(b, "pt"),
+          ),
+        },
+        {
+          id: "risk",
+          param: "risco",
+          label: "Risco mais alto",
+          options: RISK_LABELS.filter((_, i) =>
+            rows.some((e) => e.level === i),
+          ).reverse(),
+        },
+      ]}
+    >
+      <!-- Explicit roles: see LeakTable.astro. -->
+      <table class="rows" role="table">
+        <colgroup>
+          <col />
+          <col style="width: 170px" />
+          <col style="width: 150px" />
+          <col style="width: 190px" />
+          <col style="width: 32px" />
+        </colgroup>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col" aria-sort="ascending">
+              <button
+                type="button"
+                class="sort"
+                data-sort="name"
+                data-param="nome"
+              >
+                Entidade
+                <Icon name="down" size={14} />
+              </button>
+            </th>
+            <th role="columnheader" scope="col" class="phone-hidden">
+              Setor
+            </th>
+            <th role="columnheader" scope="col">
+              <button
+                type="button"
+                class="sort"
+                data-sort="date"
+                data-param="data"
+              >
+                <span class="not-phone">Última fuga</span>
+                <span class="phone-only">Data</span>
+                <Icon name="down" size={14} />
+              </button>
+            </th>
+            <th role="columnheader" scope="col">
+              <button
+                type="button"
+                class="sort"
+                data-sort="risk"
+                data-param="risco"
+              >
+                <span>
+                  Risco<span class="not-phone"> mais alto</span>
+                </span>
+                <Icon name="down" size={14} />
+              </button>
+              <RiskHelp />
+            </th>
+            <td role="cell" class="phone-hidden"></td>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {rows.map((e, i) => (
+            <tr
+              role="row"
+              data-name={i}
+              data-date={e.leaks[0].date.replaceAll("-", "")}
+              data-risk={e.level}
+              data-search={fold([e.name, ...e.aliases, e.sector].join(" "))}
+              data-filter-sector={e.sector}
+              data-filter-risk={RISK_LABELS[e.level]}
+            >
+              <th role="rowheader" scope="row">
+                <a href={e.url} class="row-link">
+                  {e.name}
+                </a>
+              </th>
+              <td role="cell" class="wide sector">
+                {e.sector}
+              </td>
+              <td role="cell" class="meta">
+                {shortDate(e.leaks[0].date)}
+                {e.leaks.length > 1 && (
+                  <>
+                    <br />
+                    {e.leaks.length} fugas
+                  </>
+                )}
+              </td>
+              <td role="cell" class="risk">
+                <RiskBadge level={e.level} full="phone" />
+              </td>
+              <td role="cell" class="go">
+                <Icon name="arrow" size={20} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Fragment slot="empty">
+        Isso não quer dizer que nunca tenha sofrido uma fuga. Se souber de um
+        caso com fonte pública, avise-nos.
+      </Fragment>
+    </FilterTable>
   </main>
 </Layout>
 
 <style>
-  .sector {
-    display: grid;
-    gap: 10px 32px;
-    padding: 20px 0;
-    border-top: 1px solid var(--color-line);
-  }
-  .sector li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 24px;
-  }
-  .sector li > :first-child {
-    grid-column: 1 / -1;
-  }
-  @media (min-width: 701px) {
+  @media (max-width: 800px) {
     .sector {
-      grid-template-columns: 200px minmax(0, 1fr);
-    }
-    .sector li {
-      grid-template-columns: minmax(0, 1fr) 200px 120px;
-    }
-    .sector li > :first-child {
-      grid-column: auto;
+      font-size: var(--text-small);
+      color: var(--color-muted);
     }
   }
 </style>
-
-<script>
-  import { fold, plural } from "@/lib/format";
-  const q = document.getElementById("q") as HTMLInputElement;
-  const items = [...document.querySelectorAll<HTMLElement>("[data-search]")];
-  const filter = () => {
-    const term = fold(q.value);
-    for (const li of items) li.hidden = !li.dataset.search!.includes(term);
-    for (const s of document.querySelectorAll<HTMLElement>(".sector"))
-      s.hidden = !s.querySelector("li:not([hidden])");
-    const n = items.filter((li) => !li.hidden).length;
-    document.getElementById("count")!.textContent = plural(n, "entidade");
-    document.getElementById("no-results")!.hidden = n > 0;
-  };
-  q.oninput = filter;
-  filter(); // The browser may restore the field when going back.
-</script>

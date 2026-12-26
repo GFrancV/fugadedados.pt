@@ -1,11 +1,12 @@
 ---
 import BackLink from "@/components/BackLink.astro";
-import CorrectionBox from "@/components/CorrectionBox.astro";
-import KeyFacts from "@/components/KeyFacts.astro";
-import RiskBars from "@/components/RiskBars.astro";
+import LeakTable from "@/components/LeakTable.astro";
+import Related from "@/components/Related.astro";
+import Request from "@/components/Request.astro";
 import Tile from "@/components/Tile.astro";
 import Layout from "@/layouts/Layout.astro";
-import { EMAIL, EXPOSED, longDate, MONTHS, plural } from "@/lib/format";
+import { mailto, MONTHS, plural } from "@/lib/format";
+import { accessLetter, erasureLetter } from "@/lib/letters";
 import { type Entity, getRegistry, worst } from "@/lib/registry";
 
 export async function getStaticPaths() {
@@ -32,10 +33,6 @@ const months = MONTHS.map((name, i) => ({
     l.date.startsWith(`${year}-${String(i + 1).padStart(2, "0")}`),
   ),
 }));
-const top = worst(e.leaks);
-const exposed = [
-  ...new Set(e.leaks.flatMap((l) => l.exposed.map((x) => EXPOSED[x].label))),
-];
 const about = [
   e.sector,
   e.ownership === "state-company" && "Empresa pública",
@@ -54,6 +51,7 @@ const count = plural(e.leaks.length, "fuga");
   title={`${e.name}: fugas de dados`}
   description={`${e.name} no registo: ${count}. Veja que dados foram expostos e como perguntar pelos seus.`}
   skip={["#fugas", "Saltar para as fugas"]}
+  image={`entidade-${e.id}`}
 >
   <main>
     <div
@@ -74,129 +72,91 @@ const count = plural(e.leaks.length, "fuga");
         ),
       )}
     </div>
-    <div class="gutter pt-5 pb-10">
+    <header class="gutter pt-5">
       <BackLink href="/entidades/">Todas as entidades</BackLink>
-      <h1 class="mt-2 mb-1.5">{e.name}</h1>
-      <p class="mb-5.5 text-[18px]">{about}.</p>
-      <KeyFacts
-        facts={[
-          { label: "No nosso registo", value: count },
-          { label: "Risco mais alto", value: top.riskLabel, level: top.level },
-          {
-            label: "Dados já expostos",
-            value: exposed.join(", ") || "Por especificar",
-          },
-        ]}
-      />
-    </div>
+      <div class="border-b-2 border-ink pb-4">
+        <h1 class="mt-2 mb-2">{e.name}</h1>
+        <p class="text-lead">{about}.</p>
+      </div>
+    </header>
     <section
       id="fugas"
       tabindex="-1"
       aria-labelledby="leaks-title"
-      class="gutter pb-11"
+      class="gutter pt-7 pb-11"
     >
-      <h2 id="leaks-title" class="mb-3">
-        Fugas documentadas
+      <h2 id="leaks-title" class="mb-3.5">
+        {count} {e.leaks.length === 1 ? "documentada" : "documentadas"}
       </h2>
-      <ul class="border-t border-line">
-        {e.leaks.map((l) => (
-          <li class="flex flex-wrap gap-x-8 gap-y-1 border-b border-line py-4.5">
-            <span class="flex-[0_0_210px] whitespace-nowrap text-muted">
-              {longDate(l.date)}
-            </span>
-            <span class="flex-[1_1_320px]">
-              <a href={l.url} class="inline-block py-0.5 font-semibold">
-                {l.title}
-              </a>
-              <br />
-              {l.summary}
-              {l.status && (
-                <>
-                  <br />
-                  <span class="note">{l.status}</span>
-                </>
-              )}
-            </span>
-            <span class="flex flex-[0_0_120px] items-center gap-2.5 self-start">
-              <RiskBars level={l.level} />
-              {l.riskLabel}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p class="note mt-3.5 max-w-[72ch]">
-        Mostramos só o que documentámos. Ter uma ficha não quer dizer que esta
-        entidade seja menos segura do que outras, e não ter mais não garante que
-        não houve outras fugas.
+      <LeakTable leaks={e.leaks} by="title" />
+      <p class="note mt-3.5 text-pretty">
+        Mostramos só o que documentámos: pode haver outras fugas, e ter uma
+        ficha não quer dizer que a entidade seja menos segura.
       </p>
     </section>
-    <section aria-labelledby="rights-title" class="gutter bg-band pt-9 pb-10">
-      <h2 id="rights-title" class="mb-3">
-        Esta entidade tem dados seus?
-      </h2>
-      <div class="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div class="max-w-[62ch]">
-          <p class="mb-3">
-            Pode perguntar-lhe que dados guarda sobre si, se foram expostos numa
-            fuga e pedir que apague os que já não precisa de manter. O pedido é
-            gratuito e deve ter resposta no prazo de um mês, que pode ser
-            prolongado em casos complexos.
-          </p>
+    <section aria-labelledby="rights-title" class="gutter bg-band pt-10 pb-11">
+      <h2 id="rights-title">Esta entidade tem dados seus?</h2>
+      <p class="mt-2 max-w-[66ch]">
+        Pode fazer-lhe dois pedidos, de graça. Em regra, tem um mês para
+        responder. Envie-os para{" "}
+        {e.privacyEmail ? (
+          <a href={`mailto:${e.privacyEmail}`} class="wrap-anywhere">
+            {e.privacyEmail}
+          </a>
+        ) : (
+          "o contacto que está na política de privacidade"
+        )}
+        .
+      </p>
+      <div class="two">
+        <Request
+          id="access"
+          title="Saber que dados tem"
+          letter={accessLetter()}
+        >
           <p>
-            {e.privacyEmail ? (
-              <>
-                Contacto de privacidade:{" "}
-                <a href={`mailto:${e.privacyEmail}`} class="wrap-anywhere">
-                  {e.privacyEmail}
-                </a>
-                .
-              </>
-            ) : (
-              "Ainda não temos o contacto de privacidade desta entidade. Procure-o na política de privacidade do site oficial."
-            )}
+            Que dados guarda sobre si, para quê, e se foram expostos numa fuga.
           </p>
-        </div>
-        <div>
-          <p class="mb-1.5">
-            <strong>Não responderam?</strong>
-          </p>
+        </Request>
+        <Request
+          id="erasure"
+          title="Pedir que os apague"
+          letter={erasureLetter}
+        >
           <p>
-            Pode apresentar queixa à{" "}
-            <a href="https://www.cnpd.pt/">
-              Comissão Nacional de Proteção de Dados
-            </a>
-            .
+            Deve apagar os dados de que já não precisa. A lei pode obrigá-la a
+            guardar alguns, como faturas.
           </p>
-        </div>
+        </Request>
       </div>
+      <p>
+        <strong>Não responderam?</strong> Pode apresentar queixa à{" "}
+        <a href="https://www.cnpd.pt/">
+          Comissão Nacional de Proteção de Dados
+        </a>
+        .
+      </p>
     </section>
-    {related.length > 0 && (
-      <section aria-labelledby="related-title" class="gutter pt-11">
-        <h2 id="related-title" class="mb-3">
-          Outras entidades do mesmo setor
-        </h2>
-        <ul class="cards">
-          {related.map((o) => (
-            <li class="border-t border-line pt-3.5">
-              <a href={o.url} class="inline-block py-0.5 font-semibold">
-                {o.name}
-              </a>
-              <br />
-              {plural(o.leaks.length, "fuga")}, {longDate(o.leaks[0].date)}
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
-    <div class="pt-12">
-      <CorrectionBox
-        subject={`Corrigir entidade: ${e.name}`}
-        button="Corrigir esta página"
-      >
-        <strong>Trabalha nesta entidade?</strong> Pode corrigir ou completar
-        esta página. Escreva para {EMAIL}.
-      </CorrectionBox>
+    <div class="pt-10">
+      <Related
+        title={`Outras entidades em ${e.sector}`}
+        items={related.map((o) => ({
+          ...o,
+          date: o.leaks[0].date,
+          level: worst(o.leaks).level,
+        }))}
+      />
     </div>
+    <p class="gutter note pt-10 pb-16">
+      <strong>Trabalha nesta entidade?</strong> Pode corrigir ou completar esta
+      página.{" "}
+      <a
+        href={mailto(`Corrigir entidade: ${e.name}`)}
+        class="inline-block py-1"
+      >
+        Corrigir esta página
+      </a>
+    </p>
   </main>
 </Layout>
 
