@@ -4,22 +4,33 @@ import { getCollection } from "astro:content";
 import { experimental_getFontFileURL, fontData } from "astro:assets";
 import satori from "satori";
 import sharp from "sharp";
-import { dataGroup, longDate, plural, RISK_LABELS } from "@/lib/format";
+import { longDate, MONTHS, plural, RISK_LABELS } from "@/lib/format";
 import { getRegistry, worst } from "@/lib/registry";
 
+interface Tile {
+  label?: string;
+  /** Fallen when it has a level. */
+  level?: number;
+}
 interface Card {
   title: string;
-  /** Line above the title: the name stands out, the note does not. */
-  name?: string;
+  /** Right side of the header. */
   note?: string;
-  /** Line below the title. */
+  /** Line above the title. */
+  name?: string;
+  /** Line below the title, for cards without a risk. */
   text?: string;
-  /** Colour of the fallen tile and, with `badge`, of the risk label. */
-  level: number;
-  badge?: string;
-  chips?: string[];
+  tiles: Tile[];
+  level?: number;
+  sensitive?: string[];
+  other?: string[];
+  /** Replaces the data when it is unknown or unconfirmed. */
   status?: string;
 }
+
+/** Twelve tiles with the eighth one fallen, as in the page of a leak. */
+const oneFallen = (level: number, label?: string): Tile[] =>
+  Array.from({ length: 12 }, (_, i) => (i === 7 ? { level, label } : {}));
 
 export async function getStaticPaths() {
   const { leaks, entities } = await getRegistry();
@@ -28,38 +39,55 @@ export async function getStaticPaths() {
     site: {
       title: "Registo público de fugas de dados em Portugal",
       text: "O que aconteceu, que dados estão em causa e o que deve fazer",
-      level: 3,
+      tiles: oneFallen(3),
     },
     entidades: {
       title: "Entidades com fugas no registo",
       text: "Empresas e organismos, de A a Z",
-      level: 2,
+      tiles: oneFallen(2),
     },
   };
   for (const { id, data } of pages)
-    cards[id] = { title: data.heading, text: data.intro, level: 2 };
+    cards[id] = { title: data.heading, text: data.intro, tiles: oneFallen(2) };
   for (const l of leaks)
     cards[l.id] = {
       title: l.title,
       name: l.entity.name,
       note: longDate(l.date),
+      tiles: oneFallen(l.level, String(+l.date.slice(8))),
       level: l.level,
-      badge: `Risco ${l.riskLabel.toLowerCase()}`,
-      chips: [...l.data.sensitive, ...l.data.other].slice(0, 4),
-      status: l.status,
+      ...l.data,
+      status: !l.confirmed
+        ? l.status
+        : l.unknown && "Ainda não se sabe que dados saíram",
     };
   for (const e of entities) {
     const { level } = worst(e.leaks);
-    const exposed = new Set(e.leaks.flatMap((l) => l.exposed.map(dataGroup)));
+    const year = e.leaks[0].date.slice(0, 4);
+    const unique = (kind: "sensitive" | "other") => [
+      ...new Set(e.leaks.flatMap((l) => l.data[kind])),
+    ];
+    const known = e.leaks.some((l) => l.confirmed && !l.unknown);
     cards[`entidade-${e.id}`] = {
       title: e.name,
       name: `${plural(e.leaks.length, "fuga")} no registo`,
       note: e.sector,
+      tiles: MONTHS.map((m, i) => {
+        const month = `${year}-${String(i + 1).padStart(2, "0")}`;
+        const inMonth = e.leaks.filter((l) => l.date.startsWith(month));
+        return {
+          label: m.slice(0, 3),
+          level: inMonth.length ? worst(inMonth).level : undefined,
+        };
+      }),
       level,
-      badge: `Risco ${RISK_LABELS[level].toLowerCase()}`,
-      chips: exposed.size
-        ? [...exposed].slice(0, 4)
-        : ["Dados por especificar"],
+      sensitive: unique("sensitive"),
+      other: unique("other"),
+      status: known
+        ? undefined
+        : e.leaks.every((l) => !l.confirmed)
+          ? "Não confirmada pela entidade"
+          : "Ainda não se sabe que dados saíram",
     };
   }
   return Object.entries(cards).map(([id, props]) => ({
@@ -90,14 +118,15 @@ const whole =
     .join("") +
   '<path fill="#6f8fd0" d="M50 0Q61 14 50 29Q39 14 50 0ZM50 100Q61 86 50 71Q39 86 50 100ZM0 50Q14 39 29 50Q14 61 0 50ZM100 50Q86 39 71 50Q86 61 100 50Z"/><path fill="none" stroke="#1d3f8f" stroke-width="2.5" d="M50 13L87 50L50 87L13 50Z"/><circle cx="50" cy="50" r="22" fill="#fff" stroke="#1d3f8f" stroke-width="2.5"/>';
 const fallen =
-  '<path fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="3" d="M-4 24Q26 15 52 24T104 21M-4 43Q24 35 50 43T104 40M-4 62Q28 54 54 62T104 59M-4 81Q24 73 50 81T104 78"/><path fill="#000" fill-opacity=".22" d="M0 0h100v7L70 6L44 9L9 7L7 42L9 70L6 100H0Z"/>';
-/** Eight tiles in a row, the sixth one fallen. */
-const strip = (level: number) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="150"><rect width="1200" height="150" fill="#cfd5e2"/>${Array.from(
-    { length: 8 },
-    (_, i) =>
-      `<svg x="${i * 150 + 1}" y="1" width="148" height="148" viewBox="0 0 100 100"><rect width="100" height="100" fill="${i === 5 ? WALL_COLORS[level] : "#f4f7fc"}"/>${i === 5 ? fallen : whole}</svg>`,
-  ).join("")}</svg>`;
+  '<path fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="3" d="M-4 24Q26 15 52 24T104 21M-4 43Q24 35 50 43T104 40M-4 62Q28 54 54 62T104 59M-4 81Q24 73 50 81T104 78"/><path fill="#000" fill-opacity=".22" d="M0 0h100v7L70 6L44 9L9 7L7 42L9 70L6 100H0Z"/><path fill="#f4f7fc" d="M100 100V72L89 80L84 91L70 100Z"/><path fill="#1d3f8f" d="M100 100V83L92 88L88 100Z"/>';
+const strip = (tiles: Tile[]) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="102"><rect width="1200" height="102" fill="#cfd5e2"/>${tiles
+    .map(({ level, label }, i) => {
+      const down = level !== undefined;
+      const month = !down && label;
+      return `<svg x="${i * 100 + 1}" y="2" width="98" height="98" viewBox="0 0 100 100"><rect width="100" height="100" fill="${down ? WALL_COLORS[level] : "#f4f7fc"}"/>${down ? fallen : whole}${month ? '<circle cx="50" cy="50" r="28" fill="#fff" stroke="#1d3f8f" stroke-width="2.5"/>' : ""}</svg>`;
+    })
+    .join("")}</svg>`;
 
 /** Same colours as the labels in global.css. */
 const BADGES = [
@@ -106,8 +135,6 @@ const BADGES = [
   ["#f3b765", "#3d1f00"],
   ["#a8321f", "#fff"],
 ];
-
-const DASHED = { border: "2px dashed #6f7b98", color: "#4a5470" };
 
 const box = (style: object, ...children: unknown[]) => ({
   type: "div",
@@ -129,29 +156,100 @@ const label = (style: object, ...children: unknown[]) =>
     },
     ...children,
   );
-const bars = (level: number, color: string) =>
+const bars = (level: number, color: string, scale = 1) =>
   box(
-    { alignItems: "flex-end", height: 26, marginRight: 14 },
+    { alignItems: "flex-end", height: 26 * scale },
     ...[40, 60, 80, 100].map((height, i) =>
       box({
-        width: 7,
+        width: 7 * scale,
         height: `${height}%`,
-        marginRight: 3,
+        marginRight: i < 3 ? 3 * scale : 0,
         background: color,
         opacity: i > level ? 0.25 : 1,
       }),
     ),
   );
 
+/** Text over the strip: the day or the months. */
+const stripLabels = (tiles: Tile[]) =>
+  box(
+    { width: "100%", height: "100%", fontFamily: "Public Sans" },
+    ...tiles.map(({ label, level }) => {
+      const color =
+        level === undefined ? "#1d3f8f" : level === 3 ? "#fff" : "#1b1a17";
+      return box(
+        {
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 100,
+          color,
+          fontSize: level === undefined ? 23 : 28,
+          fontWeight: 600,
+          lineHeight: 1.1,
+        },
+        label,
+        level !== undefined &&
+          box({ marginTop: label ? 6 : 0 }, bars(level, color, 0.8)),
+      );
+    }),
+  );
+
+const header = (note?: string) =>
+  box(
+    {
+      alignItems: "center",
+      justifyContent: "space-between",
+      width: "100%",
+      height: "100%",
+      padding: "0 64px 0 156px",
+      color: "#14213d",
+      fontFamily: "Public Sans",
+      fontSize: 38,
+      fontWeight: 600,
+    },
+    "fugadedados.pt",
+    note && box({ fontSize: 28, fontWeight: 400, color: "#4a5470" }, note),
+  );
+
+/** As many labels as fit in one line. The text cannot be measured, so its width is estimated. */
+function chips({ level = 0, sensitive = [], other = [] }: Card) {
+  let room = 1072 - 95 - `Risco ${RISK_LABELS[level]}`.length * 13;
+  const all = [
+    ...sensitive.map((text) => ({ text, key: true })),
+    ...other.map((text) => ({ text, key: false })),
+  ];
+  const shown = all.filter((c, i) => {
+    const last = i === all.length - 1;
+    room -= 50 + c.text.length * (c.key ? 14.5 : 14);
+    return room > (last ? 0 : 130);
+  });
+  return [
+    ...shown.map((c) =>
+      c.key
+        ? label({ background: "#c9d6f0", fontWeight: 600 }, c.text)
+        : label({ background: "#e9eef8" }, c.text),
+    ),
+    shown.length < all.length && muted(`e mais ${all.length - shown.length}`),
+  ];
+}
+const muted = (text: string) =>
+  box(
+    { alignItems: "center", marginLeft: 6, fontSize: 28, color: "#4a5470" },
+    text,
+  );
+
+const FOOT = { paddingTop: 22, borderTop: "3px solid #14213d" };
+
 function draw(c: Card) {
-  const [background, color] = BADGES[c.level];
+  const [background, color] = BADGES[c.level ?? 0];
   return box(
     {
       flexDirection: "column",
       justifyContent: "space-between",
       width: "100%",
       height: "100%",
-      padding: "40px 64px 48px",
+      padding: "32px 64px 40px",
       color: "#14213d",
       fontFamily: "Public Sans",
     },
@@ -159,59 +257,40 @@ function draw(c: Card) {
       { flexDirection: "column" },
       c.name &&
         box(
-          { flexWrap: "wrap", alignItems: "baseline", marginBottom: 14 },
-          box(
-            {
-              marginRight: 20,
-              fontSize: 36,
-              fontWeight: 600,
-              color: "#1d3f8f",
-            },
-            c.name,
-          ),
-          box({ fontSize: 28, color: "#4a5470" }, c.note),
+          {
+            marginBottom: 8,
+            fontSize: 34,
+            fontWeight: 600,
+            color: "#1d3f8f",
+          },
+          c.name,
         ),
       box(
         {
           fontFamily: "Newsreader",
-          fontSize: c.title.length > 45 ? 64 : 88,
+          fontSize: c.title.length > 45 ? 62 : 84,
           textWrap: "balance",
-          lineHeight: 1.1,
+          lineHeight: 1.08,
         },
         c.title,
       ),
     ),
     c.text
-      ? box({ fontSize: 32, lineHeight: 1.35, color: "#4a5470" }, c.text)
+      ? box(
+          { ...FOOT, fontSize: 30, lineHeight: 1.35, color: "#4a5470" },
+          c.text,
+        )
       : box(
-          { flexWrap: "wrap", gap: 12 },
+          { ...FOOT, gap: 12 },
           label(
-            { background, color, fontWeight: 600 },
-            bars(c.level, color),
-            c.badge,
+            { gap: 14, background, color, fontWeight: 600 },
+            bars(c.level ?? 0, color),
+            `Risco ${RISK_LABELS[c.level ?? 0].toLowerCase()}`,
           ),
-          ...(c.chips ?? []).map((x) => label({ background: "#e9eef8" }, x)),
-          c.status && label(DASHED, c.status),
+          ...(c.status ? [muted(c.status)] : chips(c)),
         ),
   );
 }
-
-/** Site icon and name, over the first three tiles. */
-const brand = box(
-  {
-    alignItems: "center",
-    justifyContent: "center",
-    width: "100%",
-    height: "100%",
-    paddingLeft: 92,
-    background: "#fff",
-    color: "#14213d",
-    fontFamily: "Public Sans",
-    fontSize: 38,
-    fontWeight: 600,
-  },
-  "fugadedados.pt",
-);
 
 const loadFont = async (
   variable: "--font-og-title" | "--font-og-text",
@@ -250,10 +329,15 @@ export const GET: APIRoute<Card> = async ({ props, url }) => {
     create: { width: 1200, height: 630, channels: 3, background: "#fff" },
   })
     .composite([
-      { input: Buffer.from(strip(props.level)), top: 0, left: 0 },
-      { input: await render(brand, 450, 148), top: 1, left: 0 },
-      { input: icon, top: 37, left: 36 },
-      { input: await render(draw(props), 1200, 480), top: 150, left: 0 },
+      { input: await render(header(props.note), 1200, 112), top: 0, left: 0 },
+      { input: icon, top: 18, left: 64 },
+      { input: Buffer.from(strip(props.tiles)), top: 112, left: 0 },
+      {
+        input: await render(stripLabels(props.tiles), 1200, 102),
+        top: 112,
+        left: 0,
+      },
+      { input: await render(draw(props), 1200, 416), top: 214, left: 0 },
     ])
     .png({ palette: true })
     .toBuffer();
