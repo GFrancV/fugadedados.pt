@@ -1,0 +1,22 @@
+---
+// A leak in the day cards of the tile wall.
+import type { Leak } from "@/lib/registry";
+import RiskBadge from "./RiskBadge.astro";
+interface Props {
+  leak: Leak;
+}
+const { leak: l } = Astro.props;
+---
+
+<li class="item">
+  <div>
+    <a href={l.url} class="name">
+      {l.entity.name}
+    </a>
+    <p class:list={[!l.exposed.length && "text-muted"]}>{l.summary}</p>
+  </div>
+  <p class="labels">
+    <RiskBadge level={l.level} full />
+  </p>
+  {l.status && <p class="note">{l.status}</p>}
+</li>

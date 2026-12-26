@@ -3,6 +3,7 @@
 // still open: they are native popovers, which already handle Esc, focus and closing on outside clicks.
 import { capitalize, longDate, MONTHS, plural, today } from "@/lib/format";
 import { type Leak, worst } from "@/lib/registry";
+import LeakItem from "./LeakItem.astro";
 import RiskBars from "./RiskBars.astro";
 import Tile from "./Tile.astro";
 
@@ -49,10 +50,10 @@ const current = months.find((m) => m.id === leaks[0].date.slice(0, 7))!;
       <h1 class="mb-2.5 max-w-[700px]">
         Registo público de fugas de dados em Portugal
       </h1>
-      <p class="text-[18px]">
+      <p class="text-lead">
         Cada azulejo caído é um dia com fugas. Escolha-o para ver quais.
       </p>
-      <p class="mt-1.5 text-[16px] text-muted">
+      <p class="mt-1.5 text-small text-muted">
         Última revisão: {longDate(lastReviewed)}
       </p>
     </div>
@@ -67,8 +68,8 @@ const current = months.find((m) => m.id === leaks[0].date.slice(0, 7))!;
           <path d="M15 4l-8 8 8 8" />
         </svg>
       </button>
-      <div aria-live="polite" class="w-[200px] min-w-0 text-center text-[16px]">
-        <h2 id="month" class="text-[22px] leading-tight">
+      <div aria-live="polite" class="w-[200px] min-w-0 text-center text-small">
+        <h2 id="month" class="text-lead leading-tight">
           {current.name}
         </h2>
         <span id="month-total">{current.total}</span>
@@ -137,7 +138,7 @@ const current = months.find((m) => m.id === leaks[0].date.slice(0, 7))!;
               aria-label={title}
             >
               <div class="flex items-center justify-between gap-2">
-                <strong class="font-title text-[22px] leading-tight font-medium">
+                <strong class="font-title text-lead leading-tight font-medium">
                   {title}
                 </strong>
                 <button
@@ -159,19 +160,11 @@ const current = months.find((m) => m.id === leaks[0].date.slice(0, 7))!;
                   </svg>
                 </button>
               </div>
-              {d.leaks.map((l) => (
-                <div class="mt-2.5 border-t border-line pt-2.5 pr-2">
-                  <a href={l.url} class="inline-block py-0.5 font-semibold">
-                    {l.entity.name}
-                  </a>
-                  <p>{l.summary}</p>
-                  <p class="flex items-center gap-2">
-                    <RiskBars level={l.level} />
-                    Risco {l.riskLabel.toLowerCase()}
-                  </p>
-                  {l.status && <p class="text-[14px] text-muted">{l.status}</p>}
-                </div>
-              ))}
+              <ul class="list mt-2 mr-2 border-t border-line">
+                {d.leaks.map((l) => (
+                  <LeakItem leak={l} />
+                ))}
+              </ul>
             </div>
           </>
         );
@@ -181,7 +174,7 @@ const current = months.find((m) => m.id === leaks[0].date.slice(0, 7))!;
       ))}
     </div>
   ))}
-  <p class="gutter pt-3 text-[14px] text-muted">
+  <p class="gutter pt-3 text-small text-muted">
     Um azulejo inteiro quer dizer que não temos ficha desse dia, não que não
     houve fugas. A data é a do aviso público.
   </p>
@@ -211,16 +204,18 @@ const current = months.find((m) => m.id === leaks[0].date.slice(0, 7))!;
   .card {
     width: min(360px, 100% - 16px);
     margin: auto;
-    padding: 10px 10px 16px 18px;
+    padding: 10px 10px 2px 18px;
     border: 2px solid var(--color-ink);
     border-radius: 4px;
     background: #fff;
     color: inherit;
-    font-size: 16px;
     line-height: 1.5;
     box-shadow: 0 10px 28px rgb(20 33 61 / 0.28);
   }
   /* Attached to its tile where the browser supports it; centred on screen elsewhere. */
+  .card :global(li:last-child) {
+    border-bottom: 0;
+  }
   @supports (top: anchor(bottom)) {
     .card {
       position: absolute;

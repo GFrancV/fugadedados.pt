@@ -1,10 +1,14 @@
 ---
+import FilterTable from "@/components/FilterTable.astro";
 import LeakTable from "@/components/LeakTable.astro";
 import Mural from "@/components/Mural.astro";
 import Numbers from "@/components/Numbers.astro";
 import Layout from "@/layouts/Layout.astro";
+import { dataGroup, RISK_LABELS } from "@/lib/format";
 import { getRegistry } from "@/lib/registry";
 const { leaks, lastReviewed } = await getRegistry();
+const sorted = (names: string[]) =>
+  [...new Set(names)].sort((a, b) => a.localeCompare(b, "pt"));
 ---
 
 <Layout
@@ -13,7 +17,49 @@ const { leaks, lastReviewed } = await getRegistry();
 >
   <main>
     <Mural leaks={leaks} lastReviewed={lastReviewed} />
-    <LeakTable leaks={leaks} />
+    <section id="fugas" aria-labelledby="leaks-title" class="pt-10 pb-16">
+      <h2 id="leaks-title" class="gutter">
+        Foi afetado?
+      </h2>
+      <FilterTable
+        total={leaks.length}
+        noun="fuga"
+        placeholder="Procurar empresa ou dado"
+        page={10}
+        filters={[
+          {
+            id: "data",
+            param: "dados",
+            label: "Dados expostos",
+            options: sorted(
+              leaks.flatMap((l) =>
+                [...l.exposed, ...l.possible].map(dataGroup),
+              ),
+            ),
+          },
+          {
+            id: "risk",
+            param: "risco",
+            label: "Risco",
+            options: RISK_LABELS.filter((_, i) =>
+              leaks.some((l) => l.level === i),
+            ).reverse(),
+          },
+          {
+            id: "sector",
+            param: "setor",
+            label: "Setor",
+            options: sorted(leaks.map((l) => l.entity.sector)),
+          },
+        ]}
+      >
+        <LeakTable leaks={leaks} by="entity" />
+        <Fragment slot="empty">
+          Não temos fichas que correspondam à sua pesquisa. Isso não quer dizer
+          que a entidade nunca tenha sofrido uma fuga.
+        </Fragment>
+      </FilterTable>
+    </section>
     <Numbers leaks={leaks} />
   </main>
 </Layout>

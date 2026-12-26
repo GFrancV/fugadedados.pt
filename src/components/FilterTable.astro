@@ -1,0 +1,533 @@
+---
+/**
+ * Search, filters and paging for the table in the slot. The full table is in the HTML; the script only hides and
+ * sorts rows and keeps the URL in step. Once per page, as a child of a full-width section.
+ *
+ * Rows carry `data-search`, one `data-filter-<id>` per filter (several values joined with "|") and one number per
+ * sortable column, `data-<sort>`.
+ */
+import { mailto, plural } from "@/lib/format";
+import Icon, { type IconName } from "./Icon.astro";
+
+interface Props {
+  total: number;
+  /** What a row is: "fuga". */
+  noun: string;
+  placeholder: string;
+  filters: {
+    id: IconName;
+    /** Name in the URL, in Portuguese like the rest of the address. */
+    param: string;
+    label: string;
+    options: string[];
+  }[];
+  /** Rows shown before asking for all of them. */
+  page?: number;
+}
+const { total, noun, placeholder, filters, page = total } = Astro.props;
+---
+
+<div id="filter-table" data-noun={noun} data-page={page}>
+  <div id="filters-top" class="h-px"></div>
+  <search class="needs-js filters gutter">
+    <div class="filter find">
+      <Icon name="search" size={17} />
+      <input
+        id="q"
+        type="search"
+        autocomplete="off"
+        aria-label={placeholder}
+        aria-keyshortcuts="/"
+        placeholder={`${placeholder}…`}
+      />
+      <kbd aria-hidden="true">/</kbd>
+      <button
+        type="button"
+        id="clear-search"
+        aria-label="Apagar pesquisa"
+        hidden
+      >
+        <Icon name="close" size={16} />
+      </button>
+    </div>
+    {filters.map((f) => (
+      <div class="filter">
+        <Icon name={f.id} size={17} />
+        <select data-filter={f.id} data-param={f.param} aria-label={f.label}>
+          <option value="">{f.label.split(" ")[0]}</option>
+          {f.options.map((o) => (
+            <option value={o}>{o}</option>
+          ))}
+        </select>
+        <Icon name="chevron" size={16} />
+      </div>
+    ))}
+  </search>
+  <div class="gutter flex min-h-11 items-center gap-3.5 text-small">
+    <strong id="results" tabindex="-1" role="status">
+      {plural(total, noun)}
+    </strong>
+    <button
+      type="button"
+      data-clear
+      class="min-h-11 text-blue underline"
+      hidden
+    >
+      Limpar filtros
+    </button>
+  </div>
+  <div id="table" class="gutter">
+    <slot />
+    <button type="button" id="toggle-all" class="btn mt-5" hidden></button>
+  </div>
+  <div id="no-results" class="gutter" hidden>
+    <div class="empty">
+      <strong class="text-lead">Nenhuma {noun} encontrada</strong>
+      <p>
+        <slot name="empty" />
+      </p>
+      <div>
+        <button type="button" data-clear class="btn">
+          Limpar filtros
+        </button>
+        <a href={mailto("Avisar de uma fuga")} class="py-2.5">
+          Avisar de uma fuga
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  /* Room for the fixed filters when jumping to something below them. */
+  html:has(.filters) {
+    scroll-padding-top: 90px;
+  }
+  .filters {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+    padding-block: 10px;
+    background: #fff;
+    transition: box-shadow 0.15s;
+  }
+  .filters.stuck {
+    box-shadow:
+      0 1px 0 var(--color-line),
+      0 6px 16px rgb(20 33 61 / 0.08);
+  }
+  .filter {
+    position: relative;
+    display: flex;
+    flex: 0 0 148px;
+    align-items: center;
+    min-width: 0;
+    height: 42px;
+    border: 1px solid var(--color-field);
+    border-radius: 4px;
+    background: #fff;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .filter.find {
+    flex: 1 1 300px;
+  }
+  .filter:hover {
+    border-color: var(--color-ink);
+  }
+  .filter:focus-within {
+    border-color: var(--color-blue);
+    outline: 3px solid rgb(29 63 143 / 0.25);
+  }
+  .filter :is(input, select):focus-visible {
+    outline: 0;
+    box-shadow: none;
+  }
+  .filter > .icon {
+    position: absolute;
+    left: 11px;
+    color: var(--color-muted);
+    pointer-events: none;
+  }
+  .filter :is(input, select) {
+    width: 100%;
+    height: 100%;
+    padding: 0 32px 0 36px;
+    border-radius: 3px;
+    font-size: 15px;
+  }
+  .filter input {
+    padding-right: 44px;
+    font-size: 16px;
+  }
+  .filter input::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+  .filter input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .filter kbd {
+    position: absolute;
+    right: 9px;
+    padding: 0 7px;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    background: var(--color-band);
+    color: var(--color-muted);
+    font: 400 13px/21px var(--font-sans);
+    pointer-events: none;
+  }
+  .filter > button {
+    position: absolute;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+  }
+  .filter select {
+    overflow: hidden;
+    appearance: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .filter > .chevron {
+    right: 10px;
+    left: auto;
+    transition: rotate 0.18s;
+  }
+  .filter:has(select:open) > .chevron {
+    rotate: 180deg;
+  }
+  .filter.on {
+    border-color: var(--color-blue);
+    background: var(--color-band);
+  }
+  .filter.on select {
+    font-weight: 600;
+  }
+  .filter.on > .icon {
+    color: var(--color-blue);
+  }
+  @supports (appearance: base-select) {
+    .filter select,
+    .filter select::picker(select) {
+      appearance: base-select;
+    }
+    .filter select {
+      display: flex;
+      align-items: center;
+    }
+    .filter select::picker-icon {
+      display: none;
+    }
+    .filter select > button {
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      line-height: 40px;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .filter select::picker(select) {
+      top: calc(anchor(bottom) + 6px);
+      left: calc(anchor(left) - 1px);
+      min-width: calc(anchor-size(width) + 2px);
+      max-height: 320px;
+      padding: 4px;
+      border: 1px solid var(--color-line);
+      border-radius: 6px;
+      background: #fff;
+      box-shadow: 0 10px 30px rgb(20 33 61 / 0.18);
+      opacity: 0;
+      translate: 0 -4px;
+      transition:
+        opacity 0.15s,
+        translate 0.15s,
+        display 0.15s allow-discrete,
+        overlay 0.15s allow-discrete;
+    }
+    .filter select:open::picker(select) {
+      opacity: 1;
+      translate: 0 0;
+    }
+    @starting-style {
+      .filter select:open::picker(select) {
+        opacity: 0;
+        translate: 0 -4px;
+      }
+    }
+    .filter option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 34px;
+      padding: 0 8px;
+      border-radius: 3px;
+      font-size: 15px;
+      font-weight: 400;
+    }
+    .filter option:is(:hover, :focus-visible) {
+      background: var(--color-band);
+      outline: 0;
+      box-shadow: none;
+    }
+    .filter option:checked {
+      font-weight: 600;
+    }
+    .filter option::checkmark {
+      content: "";
+      order: 2;
+      width: 16px;
+      height: 16px;
+      background: var(--color-blue);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+    .filter option:not(:checked)::checkmark {
+      visibility: hidden;
+    }
+  }
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 56px 24px;
+    border-radius: 6px;
+    background: var(--color-band);
+    text-align: center;
+  }
+  .empty p {
+    max-width: 46ch;
+    color: var(--color-muted);
+    text-wrap: pretty;
+  }
+  .empty div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 20px;
+    margin-top: 12px;
+  }
+  @media (max-width: 800px) {
+    html:has(.filters) {
+      scroll-padding-top: 130px;
+    }
+    .filters {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .filter {
+      flex: 1 1 0;
+      height: 44px;
+    }
+    .filter.find {
+      flex: 1 0 100%;
+    }
+    .filter kbd {
+      display: none;
+    }
+    /* Phones zoom in on fields with smaller text. */
+    .filter select {
+      padding: 0 26px 0 32px;
+      font-size: 16px;
+    }
+    .filter > .icon {
+      left: 9px;
+    }
+    .filter > .chevron {
+      right: 7px;
+      left: auto;
+    }
+    .filter.on > .icon:first-child {
+      display: none;
+    }
+    .filter.on select {
+      padding-left: 10px;
+    }
+  }
+  @media (max-width: 374px) {
+    .filter:not(.find) > .icon:first-child {
+      display: none;
+    }
+    .filter select {
+      padding-left: 10px;
+    }
+  }
+</style>
+
+<script>
+  import { fold, plural } from "@/lib/format";
+  const $ = <T extends HTMLElement>(id: string) =>
+    document.getElementById(id) as T;
+  const q = $<HTMLInputElement>("q");
+  const root = $("filter-table");
+  const page = +root.dataset.page!;
+  const tools = root.querySelector(".filters")!;
+  const selects = [
+    ...root.querySelectorAll<HTMLSelectElement>("select[data-filter]"),
+  ];
+  const sorters = [...root.querySelectorAll<HTMLButtonElement>("[data-sort]")];
+  const body = root.querySelector("tbody")!;
+  const rows = [...body.rows];
+  const header = (b: Element) => b.closest("th")!;
+
+  // The order in the HTML is the default one.
+  const start = sorters.find((b) => header(b).ariaSort)!;
+  const startAscending = header(start).ariaSort === "ascending";
+  let sort = start,
+    ascending = startAscending,
+    all = false;
+
+  // Where selects can be styled, the closed one shows the filter's name and its list says "Todos".
+  // The text is written here because Safari leaves `<selectedcontent>` empty when it is added by a script.
+  const showChoice = new Map<HTMLSelectElement, () => void>();
+  if (CSS.supports("appearance", "base-select"))
+    for (const s of selects) {
+      const name = s.options[0].text;
+      s.options[0].text = "Todos";
+      const button = document.createElement("button");
+      s.prepend(button);
+      showChoice.set(s, () => (button.textContent = s.value || name));
+    }
+
+  function readUrl() {
+    const p = new URLSearchParams(location.search);
+    q.value = p.get("q") ?? "";
+    for (const s of selects) {
+      const value = p.get(s.dataset.param!) ?? "";
+      s.value = [...s.options].some((o) => o.value === value) ? value : "";
+    }
+    const [param, direction] = (p.get("ordem") ?? "").split("-");
+    const chosen = sorters.find((b) => b.dataset.param === param);
+    if (chosen) {
+      sort = chosen;
+      ascending = direction === "asc";
+    }
+  }
+
+  function writeUrl() {
+    const url = new URL(location.href);
+    const isDefault = sort === start && ascending === startAscending;
+    for (const [key, value] of [
+      ["q", q.value.trim()],
+      ...selects.map((s) => [s.dataset.param!, s.value]),
+      [
+        "ordem",
+        isDefault ? "" : `${sort.dataset.param}-${ascending ? "asc" : "desc"}`,
+      ],
+    ]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(history.state, "", url);
+  }
+
+  function render() {
+    const term = fold(q.value);
+    // Sorting is stable: equal rows stay in the default order.
+    const key = (r: HTMLElement) => +r.dataset[sort.dataset.sort!]!;
+    const sorted = rows.toSorted(
+      (a, b) => (key(a) - key(b)) * (ascending ? 1 : -1),
+    );
+    const hits = sorted.filter(
+      (r) =>
+        r.dataset.search!.includes(term) &&
+        selects.every(
+          (s) =>
+            !s.value ||
+            r
+              .getAttribute(`data-filter-${s.dataset.filter}`)!
+              .split("|")
+              .includes(s.value),
+        ),
+    );
+    const visible = new Set(all ? hits : hits.slice(0, page));
+    for (const r of sorted) r.hidden = !visible.has(r);
+    body.append(...sorted);
+
+    const { noun } = root.dataset;
+    $("results").textContent = plural(hits.length, noun!);
+    $("table").hidden = !hits.length;
+    $("no-results").hidden = hits.length > 0;
+    root.querySelector<HTMLElement>("[data-clear]")!.hidden =
+      !hits.length || !(term || selects.some((s) => s.value));
+    $("clear-search").hidden = !q.value;
+    root.querySelector("kbd")!.hidden = !!q.value;
+    for (const s of selects) {
+      s.parentElement!.classList.toggle("on", !!s.value);
+      showChoice.get(s)?.();
+    }
+    $("toggle-all").hidden = hits.length <= page;
+    $("toggle-all").textContent = all
+      ? `Ver só as ${page} primeiras`
+      : `Ver as ${plural(hits.length, noun!)}`;
+    for (const b of sorters)
+      header(b).ariaSort =
+        b !== sort ? null : ascending ? "ascending" : "descending";
+  }
+  const update = () => {
+    render();
+    writeUrl();
+    // With the filters fixed on top, go back to the first result.
+    if (tools.classList.contains("stuck"))
+      $("filters-top").scrollIntoView({ block: "start" });
+  };
+
+  new IntersectionObserver(([e]) =>
+    tools.classList.toggle(
+      "stuck",
+      !e.isIntersecting && e.boundingClientRect.top < 0,
+    ),
+  ).observe($("filters-top"));
+
+  q.oninput = update;
+  for (const s of selects) s.onchange = update;
+  for (const b of sorters)
+    b.onclick = () => {
+      // Names start from A; dates and risks from the highest.
+      ascending = b === sort ? !ascending : b.dataset.sort === "name";
+      sort = b;
+      update();
+    };
+  $("clear-search").onclick = () => {
+    q.value = "";
+    update();
+    q.focus();
+  };
+  for (const b of root.querySelectorAll<HTMLElement>("[data-clear]"))
+    b.onclick = () => {
+      q.value = "";
+      for (const s of selects) s.value = "";
+      update();
+      q.focus();
+    };
+  $("toggle-all").onclick = () => {
+    all = !all;
+    render();
+  };
+  addEventListener("keydown", (e) => {
+    if (
+      e.key === "/" &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !(e.target as Element).closest("input, select, textarea")
+    ) {
+      e.preventDefault();
+      q.focus();
+      q.select();
+    }
+  });
+  readUrl();
+  render();
+</script>
