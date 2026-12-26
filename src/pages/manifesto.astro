@@ -1,0 +1,141 @@
+---
+import Tile from "@/components/Tile.astro";
+import Layout from "@/layouts/Layout.astro";
+
+const demands = [
+  {
+    title: "Avisar depressa e com transparência",
+    text: "Queremos saber por quem perdeu os nossos dados, e não pelas notícias: o que aconteceu, que dados ficaram expostos, quantas pessoas foram afetadas e o que está a ser feito. Se ainda não se sabe tudo, diga-se isso mesmo e atualize-se depois.",
+    note: "Quando o risco para as pessoas é elevado, a lei já obriga a avisá-las «sem demora injustificada» (artigo 34.º do RGPD).",
+  },
+  {
+    title: "Deixar de exigir dados que não são necessários",
+    text: "Só se deve pedir o que faz falta para o produto ou serviço que estamos a usar. Se a data de nascimento ou uma cópia do cartão de cidadão não fazem falta para entregar uma encomenda, não podem ser condição para a comprar.",
+    note: "A lei já limita os dados ao que é necessário para cada finalidade (artigo 5.º do RGPD). Falta cumpri-la.",
+  },
+  {
+    title: "Dar meios a quem fiscaliza",
+    text: "A CNPD precisa de pessoas suficientes para investigar e decidir antes de os processos prescreverem.",
+    note: "Acabou 2025 com 36 trabalhadores, que ela própria considera insuficientes.",
+    link: true,
+  },
+  {
+    title: "Levar a proposta a votos",
+    text: "A CNPD não pode apresentar leis. O Governo ou os deputados têm de pegar na proposta e apresentá-la, e o Parlamento tem de a votar, para que os processos deixem de se arrastar em papel e entre tribunais.",
+    note: "A CNPD entregou-a ao Parlamento em setembro de 2025. Até dezembro de 2026, não encontrámos nenhuma iniciativa que a retome.",
+  },
+  {
+    title: "Tornar públicas as consequências",
+    text: "Queremos saber como acabou cada processo por violação de dados: arquivado, com recomendações ou com coima. Sem isso, ninguém consegue avaliar se a lei funciona.",
+    note: "Os relatórios da CNPD não dizem quantas coimas foram por fugas de dados.",
+  },
+];
+---
+
+<Layout
+  title="Manifesto"
+  description="Quem guarda os nossos dados tem de responder por eles. Cinco exigências às empresas, ao Estado e ao Parlamento."
+  skip={["#conteudo", "Saltar para o conteúdo"]}
+  image="manifesto"
+>
+  <div class="wall strip" aria-hidden="true">
+    {Array.from({ length: 16 }, (_, i) => (
+      <Tile level={i === 3 || i === 9 ? 3 : undefined} />
+    ))}
+  </div>
+  <main id="conteudo" tabindex="-1">
+    <div class="gutter split gap-y-6 py-12 text-lead lg:grid-cols-2">
+      <h1>Quem guarda os nossos dados tem de responder por eles</h1>
+      <div>
+        <p>
+          Para comprar, estudar, ir ao médico ou andar de autocarro, pedem-nos o
+          nome, o NIF, a morada e o telefone. Quase nunca podemos dizer que não.
+        </p>
+        <p class="mt-4">
+          Quando esses dados fogem, quem os perdeu publica um comunicado e segue
+          em frente. Nós ficamos com o risco: burlas em nosso nome, contratos
+          que não assinámos e a dúvida sempre que chega uma mensagem.
+        </p>
+        <p class="mt-4">
+          Isto tem de mudar. Exigimos cuidado antes, transparência depois e
+          consequências quando houve desleixo.
+        </p>
+      </div>
+    </div>
+    <section aria-labelledby="exigimos" class="gutter bg-band py-12">
+      <h2 id="exigimos" class="mb-3">
+        O que exigimos às empresas, ao Estado e ao Parlamento
+      </h2>
+      <ol class="demands">
+        {demands.map((d) => (
+          <li>
+            <div class="split gap-y-2">
+              <h3 class="font-title text-[24px] leading-tight font-medium">
+                {d.title}
+              </h3>
+              <div>
+                <p>{d.text}</p>
+                <p class="note mt-2">
+                  {d.note}
+                  {d.link && " "}
+                  {d.link && <a href="/impunidade/">Ver os números</a>}
+                </p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+    <div class="gutter py-12">
+      <div class="split gap-y-5 lg:grid-cols-2">
+        <p class="text-lead">
+          Não pedimos sistemas invulneráveis nem 100% seguros. Pedimos que
+          proteger os nossos dados seja a prioridade e que haja transparência
+          quando algo corre mal.
+        </p>
+        <p class="font-title text-section leading-[1.3] font-medium text-pretty">
+          Os nossos dados não são gratuitos. A sua segurança tem de ser a norma,
+          não um pormenor.
+        </p>
+      </div>
+      <p class="mt-9 border-t border-line pt-5">
+        Sou <strong>Gabriel V</strong>, gfrancv, um programador preocupado com a
+        segurança informática e com a impunidade das entidades que não protegem
+        os nossos dados.
+      </p>
+      <p class="note mt-2">
+        Este manifesto é a minha opinião. As fichas do registo seguem{" "}
+        <a href="/criterios/">critérios próprios</a> e assentam em fontes
+        públicas.
+      </p>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .demands {
+    counter-reset: demand;
+  }
+  .demands li {
+    counter-increment: demand;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    padding-block: 24px;
+  }
+  .demands li + li {
+    border-top: 1px solid #b9c6e4;
+  }
+  .demands li::before {
+    content: counter(demand);
+    font: 500 40px/1 var(--font-title);
+    color: var(--color-blue);
+  }
+  @media (max-width: 700px) {
+    .strip {
+      --cols: 8;
+    }
+    .strip > :global(:nth-child(n + 9)) {
+      display: none;
+    }
+  }
+</style>

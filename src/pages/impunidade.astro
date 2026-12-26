@@ -1,0 +1,508 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { mailto } from "@/lib/format";
+
+const PDF = "https://www.cnpd.pt/media/";
+const REPORT = `${PDF}v50frkwy/relatorio-atividades-de-2025.pdf`;
+/** From the CNPD annual reports. Add a row when the next one comes out, and review the texts. */
+const years = [
+  {
+    year: 2019,
+    cases: 240,
+    fines: 34,
+    total: "cerca de 600 000 €",
+    report: `${PDF}adsndrsf/relato-rio-2019-2020.pdf`,
+  },
+  {
+    year: 2020,
+    cases: 301,
+    fines: 15,
+    total: "47 000 €",
+    report: `${PDF}adsndrsf/relato-rio-2019-2020.pdf`,
+  },
+  {
+    year: 2021,
+    cases: 318,
+    fines: 60,
+    total: "1 491 500 €",
+    report: `${PDF}meuizrj4/relato-rio-atividades-cnpd-2021.pdf`,
+  },
+  {
+    year: 2022,
+    cases: 367,
+    fines: 71,
+    total: "4 802 000 €",
+    report: `${PDF}tutpevyh/relato-rio_2022.pdf`,
+  },
+  {
+    year: 2023,
+    cases: 409,
+    fines: 90,
+    total: "559 950 €",
+    report: `${PDF}rxvfiafs/cndp_relatorioatividades_2023.pdf`,
+  },
+  {
+    year: 2024,
+    cases: 332,
+    fines: 23,
+    total: "138 375 €",
+    report: `${PDF}l2vkfwc4/cndp_relatorioatividades_2024.pdf`,
+  },
+  { year: 2025, cases: 472, fines: 2, total: "47 000 €", report: REPORT },
+];
+const last = years.at(-1)!;
+const max = Math.max(...years.map((y) => y.cases));
+const charts = [
+  {
+    title: "Processos por violação de dados",
+    key: "cases",
+    color: "bg-[#5b7cc4]",
+  },
+  { title: "Coimas aplicadas pela CNPD", key: "fines", color: "bg-[#a8321f]" },
+] as const;
+const groups = [
+  {
+    n: last.cases,
+    text: "processos por violação de dados",
+    symbol: "#wall",
+    alt: "azulejos caídos, um por processo",
+  },
+  {
+    n: last.fines,
+    text: "coimas, de qualquer tipo",
+    symbol: "#tile",
+    alt: "azulejos inteiros, um por coima",
+  },
+];
+const lisbon = [
+  ["Janeiro de 2022", "A CNPD aplica a coima", 1250000],
+  ["Julho de 2024", "O tribunal declara prescritas 45 infrações", 1027500],
+  ["Agosto de 2025", "Em recurso, reconhecem-se mais prescrições", 738000],
+  ["Setembro de 2026", "Prescrevem outras 42", 463700],
+] as const;
+const euros = (n: number) =>
+  `${String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0")}\u00a0€`;
+const letter = `Ao encarregado da proteção de dados:
+
+Chamo-me (nome). Nos termos do artigo 15.º do RGPD, peço que me indiquem, no prazo de um mês:
+
+1. Se os meus dados foram afetados por alguma violação de dados, quais e quando.
+2. Uma cópia dos dados que têm sobre mim.
+3. Para que os usam, com quem os partilham e até quando os guardam.
+
+Se os meus dados foram afetados, peço também que me expliquem as consequências prováveis e as medidas que tomaram.
+
+Com os melhores cumprimentos,
+(nome)`;
+---
+
+<Layout
+  title="Impunidade em números"
+  description={`Em ${last.year}, a CNPD abriu ${last.cases} processos por violação de dados e aplicou ${last.fines} coimas. Os números, as fontes e o que pode fazer.`}
+  skip={["#conteudo", "Saltar para o conteúdo"]}
+  image="impunidade"
+  border
+>
+  <main id="conteudo" tabindex="-1">
+    <div class="gutter pt-10 pb-11">
+      <div class="split gap-y-3.5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <h1>Perder os dados de alguém quase nunca tem consequências</h1>
+        <p class="text-lead">
+          Em 2025, a autoridade portuguesa de proteção de dados, a CNPD, abriu
+          472 processos por violação de dados pessoais. No mesmo ano aplicou
+          duas coimas, e uma delas foi por spam.
+        </p>
+      </div>
+      <div class="versus">
+        {groups.map((g) => (
+          <div>
+            <b class="big">{g.n}</b>
+            <p class="mt-1.5 mb-3.5 font-semibold">{g.text}</p>
+            <div class="tiles" role="img" aria-label={`${g.n} ${g.alt}`}>
+              {Array.from({ length: g.n }, () => (
+                <svg width="20" height="20">
+                  <use href={g.symbol} />
+                </svg>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p class="note mt-5.5">
+        Cada azulejo é um processo ou uma coima. As coimas de um ano podem dizer
+        respeito a processos de anos anteriores e a outras infrações. Fonte:{" "}
+        <a href={REPORT}>CNPD, Relatório de Atividades de 2025</a>.
+      </p>
+    </div>
+
+    <section aria-labelledby="anos" class="gutter bg-band py-12">
+      <div class="split">
+        <h2 id="anos">Há mais fugas comunicadas e menos coimas</h2>
+        <div>
+          <p>
+            As coimas chegaram a 90 em 2023. Dois anos depois foram 2, no ano
+            com mais processos por violação de dados desta série.
+          </p>
+          <p class="mt-3">
+            Grande parte das coimas nada teve a ver com fugas: de 2021 a 2024,
+            159 das 244 foram por envio de publicidade não autorizada.
+          </p>
+        </div>
+      </div>
+      <div class="pairs mt-7">
+        {charts.map((c) => (
+          <div>
+            <h3 class="mb-2.5">{c.title}</h3>
+            <ul class="text-small">
+              {years.map((y) => (
+                <li class="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-3 py-1.25">
+                  {y.year}
+                  <span class="flex items-center gap-2">
+                    <i
+                      class:list={[
+                        "h-4.5 min-w-0.5 flex-none rounded-r-[4px]",
+                        c.color,
+                      ]}
+                      style={`width:${Math.round((y[c.key] / max) * 840) / 10}%`}
+                    ></i>
+                    <b>{y[c.key]}</b>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p class="note mt-3.5">Os dois gráficos usam a mesma escala.</p>
+      <details class="mt-7 border-t border-line">
+        <summary class="cursor-pointer py-3.5 font-semibold text-blue">
+          Ver valores e fontes por ano
+        </summary>
+        <div
+          class="overflow-x-auto"
+          tabindex="0"
+          role="region"
+          aria-label="Valores por ano"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Ano</th>
+                <th scope="col">Processos</th>
+                <th scope="col">Coimas</th>
+                <th scope="col">Valor total</th>
+                <th scope="col">Relatório</th>
+              </tr>
+            </thead>
+            <tbody>
+              {years.map((y) => (
+                <tr>
+                  <th scope="row">{y.year}</th>
+                  <td>{y.cases}</td>
+                  <td>{y.fines}</td>
+                  <td>{y.total}</td>
+                  <td>
+                    <a href={y.report}>CNPD (PDF)</a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="note mt-3">
+          Quase 90% do valor de 2022 é uma só coima, de 4,3 milhões de euros,{" "}
+          <a href="https://www.cnpd.pt/comunicacao-publica/noticias/cnpd-sanciona-ine-por-cinco-contraordenacoes/">
+            aplicada ao INE
+          </a>{" "}
+          por causa dos Censos 2021. O INE{" "}
+          <a href="https://observador.pt/2022/12/13/ine-vai-impugnar-multa-aplicada-pela-comissao-nacional-de-protecao-de-dados/">
+            anunciou que a ia contestar
+          </a>
+          . Não encontrámos informação pública sobre o desfecho.
+        </p>
+      </details>
+    </section>
+
+    <section aria-labelledby="caso" class="gutter py-12">
+      <div class="split">
+        <h2 id="caso">Quando há coima, o tempo encolhe-a</h2>
+        <p>
+          A Câmara de Lisboa enviou dados de manifestantes a entidades
+          estrangeiras, entre elas a embaixada russa. A CNPD contou 225
+          infrações. Enquanto o caso corria nos tribunais, muitas prescreveram e
+          a coima perdeu 63% do valor.
+        </p>
+      </div>
+      <ol class="mt-6">
+        {lisbon.map(([date, text, value]) => (
+          <li class="grid items-center gap-x-6 gap-y-2.5 border-t border-line py-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div>
+              <span class="note block">{date}</span>
+              {text}
+              <strong class="block text-lead">{euros(value)}</strong>
+            </div>
+            <span class="block rounded-r-[4px] bg-[#f1dcd7]">
+              <i
+                class="block h-4.5 rounded-r-[4px] bg-[#a8321f]"
+                style={`width:${(value / lisbon[0][2]) * 100}%`}
+              ></i>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p class="note mt-3.5">
+        A defesa da Câmara diz que o processo ainda não terminou. Fontes:{" "}
+        <a href="https://observador.pt/2026/01/26/russiagate-camara-de-lisboa-perde-recurso-no-constitucional-mas-ja-terao-prescrito-200-das-225-violacoes-a-protecao-de-dados/">
+          Observador
+        </a>
+        ,{" "}
+        <a href="https://eco.sapo.pt/2025/08/06/russiagate-camara-de-lisboa-perde-recurso-e-arrisca-pagar-738-mil-euros/">
+          ECO
+        </a>{" "}
+        e{" "}
+        <a href="https://pt.euronews.com/my-europe/2026/09/10/camara-de-lisboa-condenada-a-pagar-463-mil-euros-no-caso-russiagate">
+          Euronews
+        </a>
+        .
+      </p>
+    </section>
+
+    <section aria-labelledby="porque" class="gutter bg-band py-12">
+      <h2 id="porque" class="mb-6">
+        Porque é que isto acontece
+      </h2>
+      <div class="pairs">
+        <div>
+          <h3 class="mb-1.5">Falta gente para fiscalizar</h3>
+          <p>
+            A CNPD acabou 2025 com 36 trabalhadores. Ela própria diz que são
+            «manifestamente insuficientes» e que isso reduziu o número de
+            coimas.
+          </p>
+          <p class="note mt-1.5">
+            <a href={REPORT}>Relatório de 2025</a>, páginas 14, 43 e 64
+          </p>
+        </div>
+        <div>
+          <h3 class="mb-1.5">O prazo é curto</h3>
+          <p>
+            Falhar na segurança dos dados ou não avisar as pessoas, quando é
+            obrigatório, prescreve ao fim de dois anos. O prazo pode ser
+            suspenso ou interrompido, mas não para sempre.
+          </p>
+          <p class="note mt-1.5">
+            <a href="https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=3118&tabela=leis">
+              Lei n.º 58/2019
+            </a>
+            , artigos 38.º e 40.º
+          </p>
+        </div>
+        <div>
+          <h3 class="mb-1.5">A lei continua por mudar</h3>
+          <p>
+            Em setembro de 2025, a CNPD entregou ao Parlamento uma proposta para
+            acabar com os processos em papel e esclarecer que tribunal julga os
+            recursos. Até dezembro de 2026, não encontrámos nenhuma iniciativa
+            legislativa que a retome.
+          </p>
+          <p class="note mt-1.5">
+            <a href={REPORT}>Relatório de 2025</a>, páginas 12 e 13, e{" "}
+            <a href="https://www.parlamento.pt/ActividadeParlamentar/Paginas/IniciativasLegislativas.aspx">
+              iniciativas no Parlamento
+            </a>
+          </p>
+        </div>
+        <div>
+          <h3 class="mb-1.5">Recomenda-se mais do que se pune</h3>
+          <p>
+            Em 2025, a CNPD tomou 480 deliberações em processos por violação de
+            dados e fez recomendações para melhorar a segurança.
+          </p>
+          <p class="note mt-1.5">
+            <a href={REPORT}>Relatório de 2025</a>, página 41
+          </p>
+        </div>
+      </div>
+      <div class="split mt-8 border-t border-line pt-6">
+        <h3>E o Estado?</h3>
+        <p>
+          Também pode ser multado. A lei deixou os organismos públicos pedir
+          dispensa das coimas, mas só durante três anos, que terminaram em
+          agosto de 2022. Dos 472 processos de 2025, 115 vieram de entidades
+          públicas.
+        </p>
+      </div>
+    </section>
+
+    <section aria-labelledby="fazer" class="gutter py-12">
+      <h2 id="fazer" class="mb-5">
+        O que pode fazer
+      </h2>
+      <div class="pairs">
+        <div>
+          <h3>Pergunte à entidade o que tem sobre si</h3>
+          <p class="mt-2 mb-3.5">
+            É gratuito e, em regra, têm um mês para responder. Preencha o que
+            está entre parênteses.
+          </p>
+          <div
+            id="letter"
+            class="rounded-[3px] border border-field p-4 text-small whitespace-pre-wrap"
+            set:text={letter}
+          />
+          <button type="button" id="copy" class="btn needs-js mt-3.5">
+            Copiar carta
+          </button>
+          <p id="copied" role="status" class="note mt-2"></p>
+        </div>
+        <div>
+          <h3>Não responderam? Queixe-se à CNPD</h3>
+          <p class="mt-2 mb-3.5">
+            Use o formulário geral. Conte os factos por ordem, junte a carta que
+            enviou e a data. A queixa é gratuita.
+          </p>
+          <a class="btn" href="https://www.cnpd.pt/cidadaos/participacoes/">
+            Fazer queixa à CNPD
+          </a>
+          <h3 class="mt-8">Sabe de uma fuga?</h3>
+          <p class="mt-2">
+            Se já é pública,{" "}
+            <a href={mailto("Avisar de uma fuga")}>avise-nos</a>. Cada caso
+            documentado é mais difícil de esquecer.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="mudar" class="gutter split bg-band py-12">
+      <h2 id="mudar">Isto tem de mudar</h2>
+      <div>
+        <p class="mb-4.5">
+          Aqui ficam os factos. O que exigimos às empresas, ao Estado e ao
+          Parlamento está no nosso manifesto.
+        </p>
+        <a class="btn" href="/manifesto/">
+          Ler o manifesto
+        </a>
+      </div>
+    </section>
+
+    <section aria-labelledby="ler" class="gutter py-12">
+      <h2 id="ler" class="mb-3">
+        Como ler estes números
+      </h2>
+      <ul class="read">
+        <li class="split">
+          <strong>Um processo não prova uma infração</strong>
+          <p>
+            As entidades são obrigadas a comunicar certas violações de dados, e
+            comunicar é cumprir a lei. Nem todas merecem coima.
+          </p>
+        </li>
+        <li class="split">
+          <strong>Não é uma taxa</strong>
+          <p>
+            As coimas podem ser por spam, videovigilância ou outras infrações, e
+            dizer respeito a anos anteriores. Por isso não dividimos um número
+            pelo outro.
+          </p>
+        </li>
+        <li class="split">
+          <strong>Não sabemos quantas coimas foram por fugas de dados</strong>
+          <p>Os relatórios não as separam.</p>
+        </li>
+        <li class="split">
+          <strong>Processos e notificações não são o mesmo</strong>
+          <p>
+            Em 2023, a CNPD recebeu 618 notificações e abriu 409 processos.
+            Usamos sempre os processos.
+          </p>
+        </li>
+        <li class="split">
+          <strong>Os valores são os aplicados, não os pagos</strong>
+          <p>Os tribunais podem reduzi-los ou anulá-los.</p>
+        </li>
+      </ul>
+      <p class="note mt-4">
+        Dados revistos a 26 de dezembro de 2026. Os números de 2026 só se
+        conhecem com o próximo relatório da CNPD.
+      </p>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  const letter = document.getElementById("letter")!;
+  const status = document.getElementById("copied")!;
+  document.getElementById("copy")!.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(letter.textContent!.trim());
+      status.textContent = "Carta copiada.";
+    } catch {
+      getSelection()?.selectAllChildren(letter);
+      status.textContent =
+        "Não foi possível copiar. O texto está selecionado: copie-o à mão.";
+    }
+  });
+</script>
+
+<style>
+  .versus {
+    display: grid;
+    gap: 28px 40px;
+    margin-top: 32px;
+  }
+  .big {
+    display: block;
+    font: 500 clamp(56px, 9vw, 92px) / 0.95 var(--font-title);
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 20px);
+    gap: 2px;
+    color: #b8493a;
+  }
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+    gap: 32px 56px;
+  }
+  table {
+    width: 100%;
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    padding: 9px 12px 9px 0;
+    border-bottom: 1px solid var(--color-line);
+    text-align: right;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  thead th {
+    color: var(--color-muted);
+  }
+  :is(th, td):first-child {
+    text-align: left;
+  }
+  :is(th, td):last-child {
+    padding-left: 12px;
+    text-align: left;
+  }
+  .read li {
+    padding-block: 14px;
+  }
+  .read li + li {
+    border-top: 1px solid var(--color-line);
+  }
+  @media (min-width: 701px) {
+    .versus {
+      grid-template-columns: minmax(0, 1fr) 200px;
+    }
+    .versus > div + div {
+      padding-left: 32px;
+      border-left: 1px solid var(--color-line);
+    }
+  }
+</style>

@@ -46,6 +46,16 @@ export async function getStaticPaths() {
       text: "Empresas e organismos, de A a Z",
       tiles: oneFallen(2),
     },
+    impunidade: {
+      title: "Perder os dados de alguém quase nunca tem consequências",
+      text: "Em 2025: 472 processos por violação de dados, 2 coimas",
+      tiles: oneFallen(3),
+    },
+    manifesto: {
+      title: "Quem guarda os nossos dados tem de responder por eles",
+      text: "Cinco exigências às empresas, ao Estado e ao Parlamento",
+      tiles: oneFallen(3),
+    },
   };
   for (const { id, data } of pages)
     cards[id] = { title: data.heading, text: data.intro, tiles: oneFallen(2) };

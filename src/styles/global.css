@@ -489,6 +489,17 @@
     }
   }
 
+  /* Heading on the left and its text on the right, so that text fills the page without long lines. */
+  .split {
+    display: grid;
+    gap: 12px 56px;
+  }
+  @media (min-width: 801px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    }
+  }
+
   /* Risk bars */
   .bars {
     display: inline-flex;
