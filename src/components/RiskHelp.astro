@@ -17,11 +17,27 @@ import RiskBadge from "./RiskBadge.astro";
 <div
   popover
   id="risk-help"
-  class="pop"
+  class="pop sheet"
   style="--anchor: --risk-help; --width: 400px"
   role="dialog"
   aria-label="O que significa o risco"
 >
+  <div class="phone-only">
+    <div class="flex items-center justify-between gap-2">
+      <strong class="font-title text-lead leading-tight font-medium">
+        O que significa o risco
+      </strong>
+      <button
+        type="button"
+        class="-mr-3 grid size-11 shrink-0 place-items-center"
+        popovertarget="risk-help"
+        popovertargetaction="hide"
+        aria-label="Fechar"
+      >
+        <Icon name="close" size={16} />
+      </button>
+    </div>
+  </div>
   <p>
     É a nossa estimativa do dano que a fuga pode causar a uma pessoa. Não é uma
     avaliação oficial.
