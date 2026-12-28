@@ -137,34 +137,44 @@ const current = months.find((m) => m.id === leaks[0].date.slice(0, 7))!;
               role="dialog"
               aria-label={title}
             >
-              <div class="flex items-center justify-between gap-2">
-                <strong class="font-title text-lead leading-tight font-medium">
-                  {title}
-                </strong>
-                <button
-                  type="button"
-                  class="grid size-11 place-items-center"
-                  popovertarget={id}
-                  popovertargetaction="hide"
-                  aria-label="Fechar"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
+              <div class="sheet-head">
+                <i class="sheet-handle" aria-hidden="true"></i>
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <strong class="block font-title text-lead leading-tight font-medium">
+                      {title}
+                    </strong>
+                    <p class="note md:hidden">
+                      {plural(d.leaks.length, "fuga")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="grid size-11 place-items-center max-md:-mr-3"
+                    popovertarget={id}
+                    popovertargetaction="hide"
+                    aria-label="Fechar"
                   >
-                    <path d="M2 2l12 12M14 2L2 14" />
-                  </svg>
-                </button>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    >
+                      <path d="M2 2l12 12M14 2L2 14" />
+                    </svg>
+                  </button>
+                </div>
               </div>
-              <ul class="list mt-2 mr-2 border-t border-line">
-                {d.leaks.map((l) => (
-                  <LeakItem leak={l} />
-                ))}
-              </ul>
+              <div class="sheet-body">
+                <ul class="list border-line md:mt-2 md:mr-2 md:border-t">
+                  {d.leaks.map((l) => (
+                    <LeakItem leak={l} />
+                  ))}
+                </ul>
+              </div>
             </div>
           </>
         );
@@ -243,6 +253,7 @@ const current = months.find((m) => m.id === leaks[0].date.slice(0, 7))!;
 </style>
 
 <script>
+  import "@/lib/sheet";
   import { today } from "@/lib/format";
   const $ = (id: string) => document.getElementById(id)!;
   const now = today();

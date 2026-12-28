@@ -22,7 +22,8 @@ import RiskBadge from "./RiskBadge.astro";
   role="dialog"
   aria-label="O que significa o risco"
 >
-  <div class="phone-only">
+  <div class="sheet-head phone-only">
+    <i class="sheet-handle" aria-hidden="true"></i>
     <div class="flex items-center justify-between gap-2">
       <strong class="font-title text-lead leading-tight font-medium">
         O que significa o risco
@@ -38,24 +39,31 @@ import RiskBadge from "./RiskBadge.astro";
       </button>
     </div>
   </div>
-  <p>
-    É a nossa estimativa do dano que a fuga pode causar a uma pessoa. Não é uma
-    avaliação oficial.
-  </p>
-  <ul>
-    {RISK_HELP.map(([level, text]) => (
-      <li>
-        <span>
-          <RiskBadge level={level} />
-        </span>
-        <p>{text}</p>
-      </li>
-    ))}
-  </ul>
-  <a href="/criterios/#como-medimos-o-risco">Como medimos o risco</a>
+  <div class="sheet-body">
+    <p>
+      É a nossa estimativa do dano que a fuga pode causar a uma pessoa. Não é uma
+      avaliação oficial.
+    </p>
+    <ul>
+      {RISK_HELP.map(([level, text]) => (
+        <li>
+          <span>
+            <RiskBadge level={level} />
+          </span>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ul>
+    <a href="/criterios/#como-medimos-o-risco">Como medimos o risco</a>
+  </div>
 </div>
 
 <style>
+  @media (max-width: 700px) {
+    .sheet-body {
+      padding-top: 14px;
+    }
+  }
   li {
     display: grid;
     grid-template-columns: 120px 1fr;
@@ -71,3 +79,7 @@ import RiskBadge from "./RiskBadge.astro";
     padding: 4px 0;
   }
 </style>
+
+<script>
+  import "@/lib/sheet";
+</script>
