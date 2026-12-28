@@ -89,7 +89,7 @@ const count = plural(e.leaks.length, "fuga");
         {count} {e.leaks.length === 1 ? "documentada" : "documentadas"}
       </h2>
       <LeakTable leaks={e.leaks} by="title" />
-      <p class="note mt-3.5 text-pretty">
+      <p class="note mt-3.5 lg:text-pretty">
         Mostramos só o que documentámos: pode haver outras fugas, e ter uma
         ficha não quer dizer que a entidade seja menos segura.
       </p>

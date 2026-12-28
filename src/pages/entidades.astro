@@ -19,7 +19,7 @@ const rows = entities.map((e) => ({ ...e, level: worst(e.leaks).level }));
 >
   <main class="pt-10 pb-16 max-lg:pb-10">
     <h1 class="gutter mb-2.5">Entidades com fugas no registo</h1>
-    <p class="gutter mb-3.5 text-lead text-pretty">
+    <p class="gutter mb-3.5 text-lead lg:text-pretty">
       Se uma entidade não aparece aqui, pode ter tido fugas que ainda não
       documentámos.
     </p>

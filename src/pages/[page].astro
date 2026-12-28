@@ -26,7 +26,7 @@ const { Content, headings } = await render(page);
 >
   <main class="gutter pt-10 pb-12 max-lg:pb-10">
     <h1 class="mb-2.5">{heading}</h1>
-    <p class="mb-8 max-w-[62ch] text-lead text-pretty">
+    <p class="mb-8 max-w-[62ch] text-lead lg:text-pretty">
       {intro}
       {updated && ` Atualizado em ${longDate(updated)}.`}
     </p>

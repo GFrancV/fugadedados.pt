@@ -39,9 +39,6 @@
     :root {
       --text-section: 24px;
     }
-    body {
-      text-wrap: pretty;
-    }
   }
   h1,
   h2 {
@@ -412,6 +409,12 @@
   @media (max-width: 800px) {
     .not-phone {
       display: none;
+    }
+    /* Narrow lines need their full width: balanced ones pile up on the left. */
+    h1,
+    .rows tbody th,
+    .related li {
+      text-wrap: wrap;
     }
     .rows,
     .rows :is(thead, tbody) {
