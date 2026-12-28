@@ -124,6 +124,18 @@
     background: var(--color-ink);
     color: #fff;
   }
+  @media (max-width: 800px) {
+    .btn {
+      justify-content: center;
+      width: 100%;
+    }
+    /* 44 px to touch, without changing how it looks. */
+    .q::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+    }
+  }
   .btn-light {
     min-height: 44px;
     border: 1px solid var(--color-field);
