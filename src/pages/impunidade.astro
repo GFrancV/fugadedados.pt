@@ -181,17 +181,28 @@ const euros = (n: number) =>
                 <th scope="col">Processos</th>
                 <th scope="col">Coimas</th>
                 <th scope="col">Valor total</th>
-                <th scope="col">Relatório</th>
+                <th scope="col" class="not-phone">
+                  Relatório
+                </th>
               </tr>
             </thead>
             <tbody>
               {years.map((y) => (
                 <tr>
-                  <th scope="row">{y.year}</th>
+                  <th scope="row">
+                    <span class="not-phone">{y.year}</span>
+                    <a
+                      class="phone-only year"
+                      href={y.report}
+                      aria-label={`${y.year}, relatório da CNPD (PDF)`}
+                    >
+                      {y.year}
+                    </a>
+                  </th>
                   <td>{y.cases}</td>
                   <td>{y.fines}</td>
                   <td>{y.total}</td>
-                  <td>
+                  <td class="not-phone">
                     <a href={y.report}>CNPD (PDF)</a>
                   </td>
                 </tr>
@@ -350,7 +361,9 @@ const euros = (n: number) =>
       </div>
       <p>
         <strong>Sabe de uma fuga?</strong> Se já é pública,{" "}
-        <a href={mailto("Avisar de uma fuga")}>avise-nos</a>. Cada caso
+        <a href={mailto("Avisar de uma fuga")} class="whitespace-nowrap">
+          avise-nos
+        </a>. Cada caso
         documentado é mais difícil de esquecer.
       </p>
     </section>
@@ -460,11 +473,43 @@ const euros = (n: number) =>
     padding-left: 12px;
     text-align: left;
   }
+  /* The year links to the report, so that the table fits without its last column. */
+  @media (max-width: 800px) {
+    th,
+    td {
+      padding-right: 8px;
+    }
+    td:nth-child(4) {
+      padding-right: 0;
+      white-space: normal;
+    }
+    thead th:nth-child(4) {
+      padding-right: 0;
+    }
+    tbody th {
+      padding-block: 0;
+    }
+    .year {
+      padding-block: 11px;
+    }
+  }
   .read li {
     padding-block: 14px;
   }
   .read li + li {
     border-top: 1px solid var(--color-line);
+  }
+  /* Both figures must fit on the same screen. */
+  @media (max-width: 700px) {
+    .tiles {
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      gap: 1px;
+    }
+    .tiles svg {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+    }
   }
   @media (min-width: 701px) {
     .versus {
