@@ -87,7 +87,7 @@ const { privacyEmail } = l.entity;
             {l.entity.name}
           </a>
         </p>
-        <h1 class="max-w-[20em]">{l.title}</h1>
+        <h1 class="max-w-[20em] max-lg:text-[28px] max-lg:leading-[1.15] max-lg:text-pretty">{l.title}</h1>
         <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-b-2 border-ink pb-3.5">
           <span class="flex items-center gap-0.5">
             <RiskBadge level={l.level} full />
@@ -136,7 +136,7 @@ const { privacyEmail } = l.entity;
           </dl>
         )}
       </section>
-      <div class="gutter pb-12">
+      <div class="gutter pb-12 max-lg:pb-10">
         <div class="two-cols border-t border-line pt-8">
           <div class="facts">
             <h2 class="mb-3">O que aconteceu</h2>
@@ -184,7 +184,7 @@ const { privacyEmail } = l.entity;
       <section
         id="fazer"
         aria-labelledby="advice-title"
-        class="gutter bg-band pt-10 pb-11"
+        class="gutter bg-band pt-10 pb-11 max-lg:pb-10"
       >
         <h2 id="advice-title">O que deve fazer</h2>
         <div class="two">
@@ -223,7 +223,7 @@ const { privacyEmail } = l.entity;
           . Gratuita, dias úteis das 8h às 23h.
         </p>
       </section>
-      <section aria-labelledby="sources-title" class="gutter pt-10 pb-11">
+      <section aria-labelledby="sources-title" class="gutter pt-10 pb-11 max-lg:pb-10">
         <h2 id="sources-title">Fontes</h2>
         <ul class="mt-2.5 mb-3 flex flex-wrap gap-x-7 gap-y-1">
           {l.sources.map((s) => (
@@ -247,14 +247,14 @@ const { privacyEmail } = l.entity;
       title="Outras fugas relacionadas"
       items={related.map((o) => ({ ...o, name: o.entity.name }))}
     />
-    <div class="pb-16"></div>
+    <div class="pb-16 max-lg:pb-10"></div>
   </main>
 </Layout>
 
 <style>
   .two-cols {
     display: grid;
-    gap: 32px 64px;
+    gap: 40px 64px;
   }
   .two-cols :global(:is(p, li)) {
     max-width: 62ch;

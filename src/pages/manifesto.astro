@@ -44,7 +44,7 @@ const demands = [
     ))}
   </div>
   <main id="conteudo" tabindex="-1">
-    <div class="gutter split gap-y-6 py-12 text-lead lg:grid-cols-2">
+    <div class="gutter split gap-y-6 py-12 text-lead max-lg:py-10 lg:grid-cols-2">
       <h1>Quem guarda os nossos dados tem de responder por eles</h1>
       <div>
         <p>
@@ -62,7 +62,7 @@ const demands = [
         </p>
       </div>
     </div>
-    <section aria-labelledby="exigimos" class="gutter bg-band py-12">
+    <section aria-labelledby="exigimos" class="gutter bg-band py-12 max-lg:py-10">
       <h2 id="exigimos" class="mb-3">
         O que exigimos às empresas, ao Estado e ao Parlamento
       </h2>
@@ -70,7 +70,7 @@ const demands = [
         {demands.map((d) => (
           <li>
             <div class="split gap-y-2">
-              <h3 class="font-title text-[24px] leading-tight font-medium">
+              <h3 class="font-title text-[24px] leading-tight font-medium max-lg:text-lead">
                 {d.title}
               </h3>
               <div>
@@ -86,7 +86,7 @@ const demands = [
         ))}
       </ol>
     </section>
-    <div class="gutter py-12">
+    <div class="gutter py-12 max-lg:py-10">
       <div class="split gap-y-5 lg:grid-cols-2">
         <p class="text-lead">
           Não pedimos sistemas invulneráveis nem 100% seguros. Pedimos que

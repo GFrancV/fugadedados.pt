@@ -83,7 +83,7 @@ const count = plural(e.leaks.length, "fuga");
       id="fugas"
       tabindex="-1"
       aria-labelledby="leaks-title"
-      class="gutter pt-7 pb-11"
+      class="gutter pt-7 pb-11 max-lg:pb-10"
     >
       <h2 id="leaks-title" class="mb-3.5">
         {count} {e.leaks.length === 1 ? "documentada" : "documentadas"}
@@ -94,7 +94,7 @@ const count = plural(e.leaks.length, "fuga");
         ficha não quer dizer que a entidade seja menos segura.
       </p>
     </section>
-    <section aria-labelledby="rights-title" class="gutter bg-band pt-10 pb-11">
+    <section aria-labelledby="rights-title" class="gutter bg-band pt-10 pb-11 max-lg:pb-10">
       <h2 id="rights-title">Esta entidade tem dados seus?</h2>
       <p class="mt-2 max-w-[66ch]">
         Pode fazer-lhe dois pedidos, de graça. Em regra, tem um mês para
@@ -147,7 +147,7 @@ const count = plural(e.leaks.length, "fuga");
         }))}
       />
     </div>
-    <p class="gutter note pt-10 pb-16">
+    <p class="gutter note pt-10 pb-16 max-lg:pb-10">
       <strong>Trabalha nesta entidade?</strong> Pode corrigir ou completar esta
       página.{" "}
       <a
