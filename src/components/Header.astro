@@ -4,6 +4,7 @@ interface Props {
   border?: boolean;
 }
 const here = Astro.url.pathname;
+// The first four fit in one row on phones. The last one is also in the footer.
 const links = [
   ["/#fugas", "Fugas"],
   ["/entidades/", "Entidades"],
@@ -15,8 +16,8 @@ const links = [
 
 <header
   class:list={[
-    "gutter flex flex-wrap items-center justify-between gap-x-6 py-2.5 text-body",
-    Astro.props.border && "border-b border-line",
+    "gutter flex flex-wrap items-center justify-between gap-x-6 border-line py-2.5 text-body max-md:border-b max-md:pt-2 max-md:pb-0",
+    Astro.props.border && "border-b",
   ]}
 >
   <a
@@ -26,12 +27,16 @@ const links = [
     <Logo size={36} />
     fugadedados.pt
   </a>
-  <nav aria-label="Principal" class="flex flex-wrap gap-x-6 gap-y-1">
+  <nav aria-label="Principal" class="flex gap-x-6 max-md:w-full max-md:justify-between max-md:gap-x-0">
     {links.map(([href, label]) => (
       <a
         href={href}
-        class="py-3"
-        aria-current={href === here ? "page" : undefined}
+        class="py-3 max-md:border-b-3 max-md:border-transparent max-md:pt-2.5 max-md:pb-2 max-md:text-small max-md:no-underline max-md:last:hidden max-md:aria-[current]:border-blue"
+        aria-current={
+          href === here || (here === "/" && href === "/#fugas")
+            ? "page"
+            : undefined
+        }
       >
         {label}
       </a>
