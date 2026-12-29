@@ -18,8 +18,8 @@ export const GET: APIRoute = async ({ site }) => {
 <title>${escape(l.title)}</title>
 <link>${url}</link>
 <guid isPermaLink="true">${url}</guid>
-<pubDate>${new Date(l.added).toUTCString()}</pubDate>
-<description>${escape(`${l.entity.name} · Risco ${l.riskLabel.toLowerCase()}. ${data}. Aviso público: ${longDate(l.date)}.`)}</description>
+<pubDate>${new Date(`${l.added}T12:00:00Z`).toUTCString()}</pubDate>
+<description>${escape(`${l.entity.name} · Risco ${l.riskLabel.toLowerCase()}. ${data}. Aviso público: ${longDate(l.date)}.${l.status && ` ${l.status}.`}`)}</description>
 </item>`;
     });
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
