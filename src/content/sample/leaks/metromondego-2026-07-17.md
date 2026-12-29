@@ -25,6 +25,7 @@ sources:
     url: "https://www.rtp.pt/noticias/economia/dados-pessoais-poderao-ter-sido-copiados-durante-ataque-informatico-a-metro-mondego_n1755936"
   - title: "Cibersegurança.PT"
     url: "https://www.ciberseguranca.pt/tem-passe-da-metro-mondego-os-seus-dados-podem-estar-nas-maos-erradas/"
+added: 2026-12-24
 reviewed: 2026-12-24
 ---
 

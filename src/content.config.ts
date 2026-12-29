@@ -80,6 +80,8 @@ const leaks = defineCollection({
         }),
       )
       .min(1),
+    /** Day the record entered the registry. Never changes: it dates the RSS entry. */
+    added: day,
     reviewed: day,
     /** When to come back to a case that is still unclear. */
     reviewAgain: day.optional(),

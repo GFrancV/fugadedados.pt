@@ -47,6 +47,10 @@ async function load() {
       "review dates out of order",
     );
     check(
+      l.date <= l.added && l.added <= l.reviewed,
+      "`added` must be between the public notice and the last review",
+    );
+    check(
       (l.incidentDate ?? "") <= (l.detectedDate ?? l.date) &&
         (l.detectedDate ?? "") <= l.date,
       "incident, detection and public notice out of order",

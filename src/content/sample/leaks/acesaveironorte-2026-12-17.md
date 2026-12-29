@@ -23,6 +23,7 @@ sources:
     url: "https://healthnews.pt/2026/12/18/enfermeiras-condenadas-por-cederem-dados-de-860-gravidas/"
   - title: "Notícias de Aveiro"
     url: "https://www.noticiasdeaveiro.pt/duas-enfermeiras-condenadas-na-feira-por-cederem-dados-pessoais-de-centenas-de-gravidas/"
+added: 2026-12-24
 reviewed: 2026-12-24
 ---
 
