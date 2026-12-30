@@ -5,7 +5,7 @@ import Mural from "@/components/Mural.astro";
 import Numbers from "@/components/Numbers.astro";
 import Layout from "@/layouts/Layout.astro";
 import { dataGroup, RISK_LABELS } from "@/lib/format";
-import { getRegistry } from "@/lib/registry";
+import { GAPS, getRegistry } from "@/lib/registry";
 const { leaks, lastReviewed } = await getRegistry();
 const sorted = (names: string[]) =>
   [...new Set(names)].sort((a, b) => a.localeCompare(b, "pt"));
@@ -50,6 +50,14 @@ const sorted = (names: string[]) =>
             param: "setor",
             label: "Setor",
             options: sorted(leaks.map((l) => l.entity.sector)),
+          },
+          {
+            id: "help",
+            param: "falta",
+            label: "Lacunas",
+            options: Object.values(GAPS).filter((g) =>
+              leaks.some((l) => l.gaps.includes(g)),
+            ),
           },
         ]}
       >

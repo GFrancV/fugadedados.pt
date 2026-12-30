@@ -92,6 +92,7 @@ const searchable = (l: Leak) =>
           data-filter-data={main ? groups(l).join("|") : undefined}
           data-filter-risk={main ? l.riskLabel : undefined}
           data-filter-sector={main ? l.entity.sector : undefined}
+          data-filter-help={main ? l.gaps.join("|") : undefined}
         >
           <td role="cell" class="meta">
             {shortDate(l.date)}
