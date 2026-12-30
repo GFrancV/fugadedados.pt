@@ -15,6 +15,7 @@ advice:
 events:
   - date: 2019-10-01
     when: "Outubro de 2019 a abril de 2020"
+    incident: true
     text: "Os dados são retirados do sistema clínico"
   - date: 2026-12-09
     text: "O tribunal condena as três arguidas"

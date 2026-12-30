@@ -50,7 +50,9 @@ const leaks = defineCollection({
     /** Why the exposed data is not known. Only for leaks without any. */
     unknown: text.optional(),
     /** Only when a source states the figure as certain. */
-    affected: text.optional(),
+    affected: text.regex(/\d/, "needs a figure: use affectedNote").optional(),
+    /** What is known about the number of people, when there is no total or it needs explaining. */
+    affectedNote: text.optional(),
     /** Heading for `response`, when it is not the entity's. */
     responseTitle: text.default("Resposta da entidade"),
     response: text,
@@ -66,6 +68,8 @@ const leaks = defineCollection({
           date: day,
           /** Shown instead of the date, for periods. */
           when: text.optional(),
+          /** The period is when the incident happened. Only without `incidentDate`. */
+          incident: z.literal(true).optional(),
           text,
         }),
       )

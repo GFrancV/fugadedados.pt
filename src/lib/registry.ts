@@ -5,6 +5,14 @@ export type Registry = Awaited<ReturnType<typeof load>>;
 export type Leak = Registry["leaks"][number];
 export type Entity = Registry["entities"][number];
 
+/** What may still be unknown about a leak. The labels are also the values of the filter. */
+export const GAPS = {
+  data: "Que dados",
+  people: "Quantas pessoas",
+  when: "Quando aconteceu",
+  supplier: "Que fornecedor",
+};
+
 async function load() {
   const [docs, entityDocs, originDocs, [meta]] = await Promise.all([
     getCollection("leaks"),
@@ -93,6 +101,12 @@ async function load() {
         url: `/fuga/${doc.id}/`,
         level,
         riskLabel: RISK_LABELS[level],
+        gaps: [
+          l.unknown && GAPS.data,
+          !l.affected && GAPS.people,
+          !l.incidentDate && !l.events.some((e) => e.incident) && GAPS.when,
+          l.unnamedSupplier && GAPS.supplier,
+        ].filter((g) => !!g) as string[],
         data: { sensitive, other, possible },
         summary: known.length
           ? toList(known.slice(0, 3))
