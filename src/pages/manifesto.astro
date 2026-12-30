@@ -1,12 +1,18 @@
 ---
 import Tile from "@/components/Tile.astro";
 import Layout from "@/layouts/Layout.astro";
+import { plural } from "@/lib/format";
+import { GAPS, getRegistry } from "@/lib/registry";
 
+const { leaks } = await getRegistry();
+const uncounted = leaks.filter((l) => l.gaps.includes(GAPS.people)).length;
 const demands = [
   {
     title: "Avisar depressa e com transparência",
     text: "Queremos saber por quem perdeu os nossos dados, e não pelas notícias: o que aconteceu, que dados ficaram expostos, quantas pessoas foram afetadas e o que está a ser feito. Se ainda não se sabe tudo, diga-se isso mesmo e atualize-se depois.",
     note: "Quando o risco para as pessoas é elevado, a lei já obriga a avisá-las «sem demora injustificada» (artigo 34.º do RGPD).",
+    figure: `Não encontrámos um total de pessoas afetadas em ${uncounted} das ${plural(leaks.length, "fuga")} do nosso registo.`,
+    link: "/#numeros",
   },
   {
     title: "Deixar de exigir dados que não são necessários",
@@ -17,7 +23,7 @@ const demands = [
     title: "Dar meios a quem fiscaliza",
     text: "A CNPD precisa de pessoas suficientes para investigar e decidir antes de os processos prescreverem.",
     note: "Acabou 2025 com 36 trabalhadores, que ela própria considera insuficientes.",
-    link: true,
+    link: "/impunidade/",
   },
   {
     title: "Levar a proposta a votos",
@@ -78,7 +84,8 @@ const demands = [
                 <p class="note mt-2">
                   {d.note}
                   {d.link && " "}
-                  {d.link && <a href="/impunidade/">Ver os números</a>}
+                  {d.figure && `${d.figure} `}
+                  {d.link && <a href={d.link}>Ver os números</a>}
                 </p>
               </div>
             </div>
