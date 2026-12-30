@@ -1,6 +1,7 @@
 ---
 import { dataGroup, MONTHS, plural, RISK_LABELS } from "@/lib/format";
-import type { Leak } from "@/lib/registry";
+import { GAPS, type Leak } from "@/lib/registry";
+import HelpPanel from "./HelpPanel.astro";
 
 interface Props {
   leaks: Leak[];
@@ -30,7 +31,10 @@ const figures = [
       ? "expuseram documentos de identidade"
       : "expuseram, ou podem ter exposto, documentos de identidade",
   ],
-  [unknown, "ainda sem se saber ao certo que dados saíram"],
+  [
+    count((l) => l.gaps.includes(GAPS.people)),
+    "sem um total conhecido de pessoas afetadas",
+  ],
 ] as const;
 
 interface Row {
@@ -38,16 +42,75 @@ interface Row {
   n: number;
   /** Value of the filter in the list. Without it, the row is not a link. */
   filter?: string;
+  /** When the filter is not the one of its chart. */
+  param?: string;
   className?: string;
+  /** Rows gathered in this one, listed behind a "?". */
+  others?: Row[];
 }
+const listUrl = (param: string, value: string) =>
+  `/?${new URLSearchParams({ [param]: value })}#fugas`;
 const toRows = (counts: (readonly [string, number])[]): Row[] =>
   counts.map(([label, n]) => ({ label, n, filter: label }));
 const data = tally(leaks.flatMap(groups));
 const sectors = tally(leaks.map((l) => l.entity.sector));
-const singles = sectors.filter(([, n]) => n === 1).length;
-const charts: { title: string; param: string; rows: Row[]; note?: string }[] = [
+const otherSectors = sectors.slice(6);
+const provisional = count((l) => l.level === 1 && !!l.unknown);
+const suppliers = count((l) => !!l.origin || l.unnamedSupplier);
+const unnamed = count((l) => l.unnamedSupplier);
+const missing = (gap: string, label: string): Row => {
+  const n = count((l) => l.gaps.includes(gap));
+  return { label, n, filter: n ? gap : undefined };
+};
+
+// Only leaks with an exact day can be measured.
+const delays = leaks.flatMap((l) =>
+  l.incidentDate
+    ? [(Date.parse(l.date) - Date.parse(l.incidentDate)) / 86_400_000]
+    : [],
+);
+const within = (from: number, to: number) =>
+  delays.filter((d) => d >= from && d <= to).length;
+
+/** Every bar is as long as its percentage of `base`. */
+interface Chart {
+  title: string;
+  /** What is counted. */
+  about: string;
+  param: string;
+  rows: Row[];
+  /** When it is not every leak. Too few for percentages: only the counts are written. */
+  base?: number;
+}
+const gapCharts: Chart[] = [
+  {
+    title: "O que falta saber",
+    about: `Fugas em que não encontrámos esta informação, de um total de ${total}.`,
+    param: "falta",
+    rows: [
+      missing(GAPS.people, "Quantas pessoas foram afetadas"),
+      missing(GAPS.when, "Quando aconteceu"),
+      missing(GAPS.data, "Que dados foram expostos"),
+    ],
+  },
+  {
+    title: "Quanto tempo demorámos a saber",
+    about: `Do incidente até o caso ser público, nas ${delays.length} fugas com data exata.`,
+    param: "",
+    base: delays.length,
+    rows: [
+      { label: "Até um dia", n: within(0, 1) },
+      { label: "De 2 a 7 dias", n: within(2, 7) },
+      { label: "Mais de uma semana", n: within(8, Infinity) },
+    ],
+  },
+].filter((c) => c.base !== 0);
+const charts: Chart[] = [
   {
     title: "Risco",
+    about: provisional
+      ? `O risco médio inclui ${plural(provisional, "caso provisório", "casos provisórios")}, até se saber que dados saíram.`
+      : "O dano que cada fuga pode causar a uma pessoa.",
     param: "risco",
     rows: RISK_LABELS.map((label, i) => {
       const n = count((l) => l.level === i);
@@ -56,25 +119,37 @@ const charts: { title: string; param: string; rows: Row[]; note?: string }[] = [
   },
   {
     title: "Dados mais expostos",
+    about: "Confirmados ou possíveis. Uma fuga pode ter vários.",
     param: "dados",
     rows: [
       ...toRows(data.slice(0, 6)),
-      { label: "Ainda por especificar", n: unknown, className: "unknown" },
+      {
+        label: "Ainda não se sabe",
+        n: unknown,
+        filter: unknown ? GAPS.data : undefined,
+        param: "falta",
+        className: "unknown",
+      },
     ],
-    note: "Uma fuga pode expor vários tipos de dados. Contamos também os que estão por confirmar.",
   },
   {
     title: "Setor",
+    about: "A área de atividade da entidade.",
     param: "setor",
     rows: [
-      ...toRows(sectors.filter(([, n]) => n > 1)),
-      ...(singles
-        ? [{ label: "Outros setores, com uma cada", n: singles }]
+      ...toRows(sectors.slice(0, 6)),
+      ...(otherSectors.length
+        ? [
+            {
+              label: `Outros setores (${otherSectors.length})`,
+              n: otherSectors.reduce((sum, [, n]) => sum + n, 0),
+              others: toRows(otherSectors),
+            },
+          ]
         : []),
     ],
   },
 ];
-const top = Math.max(...charts.flatMap((c) => c.rows.map((r) => r.n)));
 
 // The twelve months up to the latest one with leaks.
 const [endYear, endMonth] = leaks[0].date.split("-").map(Number);
@@ -127,34 +202,68 @@ const period =
     Contamos só as fugas que documentámos. Começámos pelos casos mais recentes,
     por isso os últimos meses pesam mais.
   </p>
-  <div class="mt-10 grid gap-x-12 gap-y-9 lg:grid-cols-3">
-    {charts.map((c) => (
-      <div>
-        <h3 class="mb-2.5">{c.title}</h3>
-        <ul>
-          {c.rows.map((r) => {
-            const Tag = r.filter ? "a" : "div";
-            return (
-              <li class={r.className}>
-                <Tag
-                  class="row"
-                  href={
-                    r.filter &&
-                    `/?${new URLSearchParams({ [c.param]: r.filter })}#fugas`
-                  }
-                >
-                  <span>{r.label}</span>
-                  <b>{r.n}</b>
-                  {r.n > 0 && <i style={`width:${(r.n / top) * 100}%`}></i>}
-                </Tag>
-              </li>
-            );
-          })}
-        </ul>
-        {c.note && <p class="note mt-2 lg:text-pretty">{c.note}</p>}
-      </div>
-    ))}
-  </div>
+  {[gapCharts, charts].map((group) => (
+    <div
+      class:list={[
+        "mt-10 grid gap-x-12 gap-y-9",
+        group === charts ? "lg:grid-cols-3" : "lg:grid-cols-2",
+      ]}
+    >
+      {group.map(({ title, about, param, rows, base }) => (
+        <div>
+          <h3>{title}</h3>
+          <p class:list={["note about", group === charts && "lines"]}>{about}</p>
+          <ul>
+            {rows.map((r) => {
+              const Tag = r.filter ? "a" : "div";
+              const share = (r.n / (base ?? total)) * 100;
+              return (
+                <li class={r.className}>
+                  <Tag
+                    class="row"
+                    href={r.filter && listUrl(r.param ?? param, r.filter)}
+                  >
+                    <span>
+                      {r.label}
+                      {r.others && (
+                        <span class="-my-1 inline-block">
+                          <HelpPanel
+                            id={`others-${param}`}
+                            title={r.label}
+                            width={300}
+                          >
+                            <ul class="others">
+                              {r.others.map((o) => (
+                                <li>
+                                  <a href={listUrl(param, o.filter!)}>
+                                    {o.label}
+                                  </a>
+                                  <strong>{o.n}</strong>
+                                </li>
+                              ))}
+                            </ul>
+                          </HelpPanel>
+                        </span>
+                      )}
+                    </span>
+                    <b>{r.n}</b>
+                    {!base && <small>{Math.round(share)}%</small>}
+                    {r.n > 0 && <i style={`width:${share}%`}></i>}
+                  </Tag>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  ))}
+  <p class="note mt-7 max-w-[75ch] lg:text-pretty">
+    {suppliers > 0 &&
+      `${plural(suppliers, "fuga começou", "fugas começaram")} num fornecedor da entidade; em ${unnamed}, não se sabe qual. `}
+    Faltar informação não prova que a entidade a escondeu: pode ainda estar a
+    investigar. <a href="/criterios/#como-contamos-o-que-falta-saber">Como contamos</a>
+  </p>
 </section>
 
 <style>
@@ -232,7 +341,7 @@ const period =
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 28px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 0 8px;
     min-height: 44px;
     padding: 8px 0 10px;
@@ -241,19 +350,56 @@ const period =
     font-size: var(--text-small);
     text-decoration: none;
   }
-  .row b {
+  .row :is(b, small) {
     text-align: right;
   }
+  .row b:not(:has(+ small)) {
+    grid-column: 2 / -1;
+  }
+  .row small {
+    min-width: 40px;
+    color: var(--color-muted);
+    font-size: inherit;
+  }
+  .about {
+    margin: 2px 0 12px;
+  }
+  @media (min-width: 801px) {
+    /* Two lines, so that the bars side by side start together. */
+    .about.lines {
+      min-height: 3.1em;
+    }
+  }
   .row i {
-    grid-column: 1 / 3;
+    grid-column: 1 / -1;
     height: 8px;
     margin-top: 5px;
     border-radius: 0 3px 3px 0;
   }
-  a.row:hover span {
+  a.row span {
     color: var(--color-blue);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+  a.row:hover span {
+    color: var(--color-ink);
+  }
+  .others li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .others li + li {
+    border-top: 1px solid var(--color-line);
+  }
+  .others a {
+    flex: 1;
+    padding-block: 7px;
+  }
+  @media (max-width: 700px) {
+    .others a {
+      padding-block: 11px;
+    }
   }
   .r3 i {
     background: #a8321f;
@@ -267,11 +413,7 @@ const period =
   .r0 i {
     background: #4c7a58;
   }
-  .unknown .row {
-    color: var(--color-muted);
-  }
   .unknown i {
-    border: 1px solid var(--color-field);
-    background: none;
+    background: var(--color-field);
   }
 </style>
