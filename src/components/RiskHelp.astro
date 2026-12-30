@@ -1,69 +1,29 @@
 ---
 /** "?" button that explains the risk levels. Once per page. */
 import { RISK_HELP } from "@/lib/format";
-import Icon from "./Icon.astro";
+import HelpPanel from "./HelpPanel.astro";
 import RiskBadge from "./RiskBadge.astro";
 ---
 
-<button
-  type="button"
-  class="q"
-  style="anchor-name: --risk-help"
-  popovertarget="risk-help"
-  aria-label="O que significa o risco"
->
-  <Icon name="help" />
-</button>
-<div
-  popover
-  id="risk-help"
-  class="pop sheet"
-  style="--anchor: --risk-help; --width: 400px"
-  role="dialog"
-  aria-label="O que significa o risco"
->
-  <div class="sheet-head phone-only">
-    <i class="sheet-handle" aria-hidden="true"></i>
-    <div class="flex items-center justify-between gap-2">
-      <strong class="font-title text-lead leading-tight font-medium">
-        O que significa o risco
-      </strong>
-      <button
-        type="button"
-        class="-mr-3 grid size-11 shrink-0 place-items-center"
-        popovertarget="risk-help"
-        popovertargetaction="hide"
-        aria-label="Fechar"
-      >
-        <Icon name="close" size={16} />
-      </button>
-    </div>
-  </div>
-  <div class="sheet-body">
-    <p>
-      É a nossa estimativa do dano que a fuga pode causar a uma pessoa. Não é uma
-      avaliação oficial.
-    </p>
-    <ul>
-      {RISK_HELP.map(([level, text]) => (
-        <li>
-          <span>
-            <RiskBadge level={level} />
-          </span>
-          <p>{text}</p>
-        </li>
-      ))}
-    </ul>
-    <a href="/criterios/#como-medimos-o-risco">Como medimos o risco</a>
-  </div>
-</div>
+<HelpPanel id="risk-help" title="O que significa o risco" width={400}>
+  <p>
+    É a nossa estimativa do dano que a fuga pode causar a uma pessoa. Não é uma
+    avaliação oficial.
+  </p>
+  <ul>
+    {RISK_HELP.map(([level, text]) => (
+      <li>
+        <span>
+          <RiskBadge level={level} />
+        </span>
+        <p>{text}</p>
+      </li>
+    ))}
+  </ul>
+  <a href="/criterios/#como-medimos-o-risco">Como medimos o risco</a>
+</HelpPanel>
 
 <style>
-  @media (max-width: 700px) {
-    .sheet-body {
-      padding-top: 14px;
-    }
-  }
   li {
     display: grid;
     grid-template-columns: 120px 1fr;
@@ -79,7 +39,3 @@ import RiskBadge from "./RiskBadge.astro";
     padding: 4px 0;
   }
 </style>
-
-<script>
-  import "@/lib/sheet";
-</script>

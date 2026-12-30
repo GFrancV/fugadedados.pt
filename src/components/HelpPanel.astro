@@ -1,0 +1,63 @@
+---
+/** "?" button that opens an explanation: next to it, or as a bottom panel on phones. */
+import Icon from "./Icon.astro";
+interface Props {
+  /** Unique in the page. */
+  id: string;
+  title: string;
+  /** In pixels, on wide screens. */
+  width: number;
+}
+const { id, title, width } = Astro.props;
+---
+
+<button
+  type="button"
+  class="q"
+  style={`anchor-name: --${id}`}
+  popovertarget={id}
+  aria-label={title}
+>
+  <Icon name="help" />
+</button>
+<div
+  popover
+  id={id}
+  class="pop sheet"
+  style={`--anchor: --${id}; --width: ${width}px`}
+  role="dialog"
+  aria-label={title}
+>
+  <div class="sheet-head phone-only">
+    <i class="sheet-handle" aria-hidden="true"></i>
+    <div class="flex items-center justify-between gap-2">
+      <strong class="font-title text-lead leading-tight font-medium">
+        {title}
+      </strong>
+      <button
+        type="button"
+        class="-mr-3 grid size-11 shrink-0 place-items-center"
+        popovertarget={id}
+        popovertargetaction="hide"
+        aria-label="Fechar"
+      >
+        <Icon name="close" size={16} />
+      </button>
+    </div>
+  </div>
+  <div class="sheet-body">
+    <slot />
+  </div>
+</div>
+
+<style>
+  @media (max-width: 700px) {
+    .sheet-body {
+      padding-top: 14px;
+    }
+  }
+</style>
+
+<script>
+  import "@/lib/sheet";
+</script>
