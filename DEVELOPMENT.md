@@ -13,6 +13,7 @@ pnpm dev
 | --- | --- |
 | `pnpm build` | Validates the data and writes the site to `dist/` |
 | `pnpm preview` | Serves `dist/` locally |
+| `pnpm test` | Builds the site with the sample and checks the result |
 | `pnpm release` | Builds with the full registry and deploys to Cloudflare |
 
 ## Data
