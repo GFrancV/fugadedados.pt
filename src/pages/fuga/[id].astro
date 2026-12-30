@@ -11,7 +11,7 @@ import Tile from "@/components/Tile.astro";
 import Layout from "@/layouts/Layout.astro";
 import { longDate, mailto } from "@/lib/format";
 import { accessLetter } from "@/lib/letters";
-import { getRegistry, type Leak } from "@/lib/registry";
+import { GAPS, getRegistry, type Leak } from "@/lib/registry";
 
 export async function getStaticPaths() {
   const { leaks } = await getRegistry();
@@ -53,8 +53,7 @@ const timeline = [
   ...events.map((e) => ({ ...e, when: undefined })),
   ...l.events,
 ].sort((a, b) => a.date.localeCompare(b.date));
-// Periods are only used for incidents without an exact day.
-const undated = !l.incidentDate && !l.events.some((e) => e.when);
+const undated = l.gaps.includes(GAPS.when);
 
 const data = [
   { label: "Mais sensíveis", chips: "sensitive" },
@@ -94,13 +93,15 @@ const { privacyEmail } = l.entity;
             <RiskHelp />
           </span>
           <span>{date}</span>
-          {l.affected && (
+          {l.affected ? (
             <span>
               Afetou{" "}
               <strong>
                 {l.affected[0].toLowerCase() + l.affected.slice(1)}
               </strong>
             </span>
+          ) : (
+            <span class="text-muted">Não se sabe quantas pessoas afetou</span>
           )}
           {!l.confirmed && <span class="text-muted">{l.status}</span>}
         </div>
@@ -141,6 +142,12 @@ const { privacyEmail } = l.entity;
           <div class="facts">
             <h2 class="mb-3">O que aconteceu</h2>
             <Content />
+            {l.affectedNote && (
+              <>
+                <h3>Quantas pessoas afetou</h3>
+                <p>{l.affectedNote}</p>
+              </>
+            )}
             {l.origin && (
               <>
                 <h3>Onde começou</h3>
